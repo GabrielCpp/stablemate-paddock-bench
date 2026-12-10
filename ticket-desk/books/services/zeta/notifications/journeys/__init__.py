@@ -1,0 +1,14 @@
+from .a_breach_on_an_unknown_team import ABreachOnAnUnknownTeam
+from .a_phone_brings_push import APhoneBringsPush
+from .a_report_reaches_its_readers import AReportReachesItsReaders
+from .a_service_notifies_people import AServiceNotifiesPeople
+from .a_tickets_parties_hear_of_it import ATicketsPartiesHearOfIt
+from .a_loan_laptop_changes_hands import ALoanLaptopChangesHands
+from .an_internal_comment_stays_with_staff import AnInternalCommentStaysWithStaff
+from .marking_everything_read import MarkingEverythingRead
+from .reading_an_inbox_page_by_page import ReadingAnInboxPageByPage
+from .timers_warn_the_lead_and_the_assignee import TimersWarnTheLeadAndTheAssignee
+
+ALL = (AReportReachesItsReaders, ATicketsPartiesHearOfIt, AnInternalCommentStaysWithStaff,
+       TimersWarnTheLeadAndTheAssignee, ALoanLaptopChangesHands, APhoneBringsPush, AServiceNotifiesPeople,
+       ReadingAnInboxPageByPage, MarkingEverythingRead, ABreachOnAnUnknownTeam)

@@ -1,0 +1,178 @@
+config_version = 2
+default_cli = "codex"
+library_dir = "/home/gabriel/Documents/workspace/agent-library"
+stablemate_dir = "/home/gabriel/Documents/workspace/stablemate"
+worktree_dir = "/home/gabriel/Documents/worktrees"
+
+[cli.opencode.env]
+OPENCODE_CONFIG_CONTENT = "{\"small_model\":\"minimax/MiniMax-M2.7\"}"
+OTEL_SDK_DISABLED = "true"
+
+[profiles.opencode]
+cli = "opencode"
+
+[profiles.opencode.powers.high]
+model = "minimax/MiniMax-M3"
+effort = "high"
+timeout_scale = 3.0
+
+[profiles.opencode.powers.medium]
+model = "minimax/MiniMax-M3"
+effort = "medium"
+timeout_scale = 3.0
+
+[profiles.opencode.powers.low]
+model = "minimax/MiniMax-M2.7"
+effort = "low"
+timeout_scale = 3.0
+
+[profiles.opencode.powers.max]
+model = "minimax/MiniMax-M3"
+effort = "high"
+timeout_scale = 3.0
+
+[profiles.opencode.powers.ultra]
+model = "minimax/MiniMax-M3"
+effort = "xhigh"
+timeout_scale = 3.0
+
+[profiles.opencode.default]
+model = "minimax/MiniMax-M3"
+effort = "medium"
+timeout_scale = 3.0
+
+[profiles.claude]
+cli = "claude"
+
+[profiles.claude.powers.high]
+model = "claude-sonnet-5"
+effort = "high"
+
+[profiles.claude.powers.max]
+model = "claude-opus-5"
+effort = "high"
+
+[profiles.claude.powers.ultra]
+model = "claude-opus-5"
+effort = "high"
+
+[profiles.claude.powers.medium]
+model = "claude-sonnet-5"
+effort = "medium"
+
+[profiles.claude.powers.low]
+model = "claude-haiku-4-5"
+effort = "medium"
+
+[profiles.claude.default]
+model = "claude-sonnet-5"
+effort = "medium"
+
+[profiles.codex]
+cli = "codex"
+
+[profiles.codex.powers.high]
+model = "@gpt-6-sol"
+effort = "high"
+
+[profiles.codex.powers.max]
+model = "@gpt-6-astra"
+effort = "high"
+
+[profiles.codex.powers.ultra]
+model = "@gpt-6-astra"
+effort = "high"
+
+[profiles.codex.powers.medium]
+model = "@gpt-5.6-terra"
+effort = "medium"
+
+[profiles.codex.powers.low]
+model = "@gpt-6-luna"
+effort = "low"
+
+[profiles.codex.default]
+model = "@gpt-5.6-terra"
+effort = "medium"
+
+[profiles.deepseek]
+cli = "opencode"
+
+[profiles.deepseek.default]
+model = "openrouter/deepseek/deepseek-v4-flash-0731"
+
+[qa_tools.docker]
+command = "docker"
+description = "docker CLI for QA fixture tools"
+
+[qa_tools.python3]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/python3"
+description = "python3 from the stablemate main checkout, with ostler importable"
+
+[qa_tools.farrier]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/farrier"
+description = "stablemate's own farrier command, from the main checkout"
+
+[qa_tools.groom]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/groom"
+description = "stablemate's own groom command, from the main checkout"
+
+[qa_tools.groom-sidecar]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/groom-sidecar"
+description = "stablemate's own groom-sidecar command, from the main checkout"
+
+[qa_tools.ostler]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/ostler"
+description = "stablemate's own ostler command, from the main checkout"
+
+[qa_tools.workhorse-author]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-author"
+description = "stablemate's own workhorse-author command, from the main checkout"
+
+[qa_tools.workhorse-coder]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-coder"
+description = "stablemate's own workhorse-coder command, from the main checkout"
+
+[qa_tools.workhorse-loop-runner]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-loop-runner"
+description = "stablemate's own workhorse-loop-runner command, from the main checkout"
+
+[qa_tools.workhorse-new]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-new"
+description = "stablemate's own workhorse-new command, from the main checkout"
+
+[qa_tools.workhorse-okf-book]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-okf-book"
+description = "stablemate's own workhorse-okf-book command, from the main checkout"
+
+[qa_tools.workhorse-research]
+command = "/home/gabriel/Documents/workspace/stablemate/.venv/bin/workhorse-research"
+description = "stablemate's own workhorse-research command, from the main checkout"
+
+[qa_tools.go]
+command = "/usr/local/go/bin/go"
+description = "Go toolchain for QA scenarios that run go commands"
+
+[qa_tools.npm]
+command = "/home/gabriel/.nvm/versions/node/v24.6.0/bin/npm"
+description = "npm for QA scenarios that run a package test script"
+
+[qa_tools.bash]
+command = "/bin/bash"
+description = "bash for QA fixture and scenario steps written as shell"
+
+[qa_tools.calculation-bundle]
+command = "calculation-bundle"
+description = "the api operator command that compiles and publishes the calculation bundle, built from api/cmd/calculation-bundle"
+
+[user_library.claude]
+packs = [
+    "general",
+    "stablemate",
+]
+
+[user_library.codex]
+packs = [
+    "general",
+    "stablemate",
+]

@@ -1,0 +1,384 @@
+syntax = "proto3";
+
+package mobilegateway.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+message TicketSummary {
+  string id = 1;
+  string title = 2;
+  string status = 3;
+  string status_label = 4;
+  string priority = 5;
+  string category = 6;
+  google.protobuf.Timestamp sla_due = 7;
+  bool sla_breached = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ArticleSummary {
+  string id = 1;
+  string title = 2;
+  string category = 3;
+  int32 helpful = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message Article {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  string category = 4;
+  repeated string tags = 5;
+  int32 helpful = 6;
+  int32 unhelpful = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message AttachmentInfo {
+  string id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  int64 size = 4;
+  string scan_status = 5;
+  bool downloadable = 6;
+}
+
+message TicketComment {
+  string id = 1;
+  string author_name = 2;
+  string body = 3;
+  bool mine = 4;
+  repeated AttachmentInfo attachments = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message SlaInfo {
+  google.protobuf.Timestamp response_due = 1;
+  google.protobuf.Timestamp resolution_due = 2;
+  bool paused = 3;
+  bool response_breached = 4;
+  bool resolution_breached = 5;
+  int64 resolution_remaining_minutes = 6;
+}
+
+message AssetCard {
+  string id = 1;
+  string tag = 2;
+  string kind = 3;
+  string model = 4;
+  string status = 5;
+  string location = 6;
+  google.protobuf.Timestamp warranty_end = 7;
+}
+
+message InboxItem {
+  string id = 1;
+  string kind = 2;
+  string title = 3;
+  string body = 4;
+  string ticket_id = 5;
+  string asset_id = 6;
+  bool read = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ChannelPreference {
+  string kind = 1;
+  bool push = 2;
+  bool sms = 3;
+  bool in_app = 4;
+}
+
+message Settings {
+  repeated ChannelPreference channels = 1;
+  string locale = 2;
+  string time_zone = 3;
+}
+
+message GetHomeRequest {}
+
+message GetHomeResponse {
+  string display_name = 1;
+  repeated TicketSummary open_tickets = 2;
+  int32 unread_count = 3;
+  int32 asset_count = 4;
+  repeated ArticleSummary newest_articles = 5;
+}
+
+message ListMyTicketsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListMyTicketsResponse {
+  repeated TicketSummary tickets = 1;
+  string next_page_token = 2;
+}
+
+message GetTicketDetailRequest {
+  string ticket_id = 1;
+}
+
+message GetTicketDetailResponse {
+  TicketSummary ticket = 1;
+  string description = 2;
+  string assignee_name = 3;
+  repeated TicketComment comments = 4;
+  repeated AttachmentInfo attachments = 5;
+  SlaInfo sla = 6;
+  repeated AssetCard assets = 7;
+  bool can_comment = 8;
+  bool can_reopen = 9;
+}
+
+message CreateTicketRequest {
+  string title = 1;
+  string description = 2;
+  string category = 3;
+  string priority = 4;
+  repeated string asset_ids = 5;
+  repeated string attachment_ids = 6;
+}
+
+message CreateTicketResponse {
+  TicketSummary ticket = 1;
+  repeated ArticleSummary suggestions = 2;
+}
+
+message SuggestArticlesRequest {
+  string title = 1;
+  string category = 2;
+}
+
+message SuggestArticlesResponse {
+  repeated ArticleSummary articles = 1;
+}
+
+message AddCommentRequest {
+  string ticket_id = 1;
+  string body = 2;
+  repeated string attachment_ids = 3;
+}
+
+message ReopenTicketRequest {
+  string ticket_id = 1;
+}
+
+message StartAttachmentUploadRequest {
+  string ticket_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  int64 size = 4;
+}
+
+message StartAttachmentUploadResponse {
+  AttachmentInfo attachment = 1;
+  string upload_url = 2;
+}
+
+message CompleteAttachmentUploadRequest {
+  string attachment_id = 1;
+}
+
+message GetAttachmentUrlRequest {
+  string attachment_id = 1;
+}
+
+message GetAttachmentUrlResponse {
+  string url = 1;
+}
+
+message SearchKnowledgeRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message SearchKnowledgeResponse {
+  repeated ArticleSummary articles = 1;
+  string next_page_token = 2;
+}
+
+message GetArticleRequest {
+  string article_id = 1;
+}
+
+message RateArticleRequest {
+  string article_id = 1;
+  bool helpful = 2;
+}
+
+message ListMyAssetsRequest {}
+
+message ListMyAssetsResponse {
+  repeated AssetCard assets = 1;
+}
+
+message GetAssetRequest {
+  string asset_id = 1;
+}
+
+message ReportAssetProblemRequest {
+  string asset_id = 1;
+  string title = 2;
+  string description = 3;
+}
+
+message ListNotificationsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  bool unread_only = 3;
+}
+
+message ListNotificationsResponse {
+  repeated InboxItem items = 1;
+  string next_page_token = 2;
+  int32 unread_count = 3;
+}
+
+message MarkReadRequest {
+  repeated string ids = 1;
+}
+
+message MarkReadResponse {
+  int32 marked = 1;
+}
+
+message MarkAllReadRequest {}
+
+message RegisterDeviceRequest {
+  string platform = 1;
+  string push_token = 2;
+  string app_version = 3;
+}
+
+message RegisterDeviceResponse {}
+
+message GetPreferencesRequest {}
+
+message SetPreferencesRequest {
+  Settings settings = 1;
+}
+
+service MobileGatewayService {
+  rpc GetHome(GetHomeRequest) returns (GetHomeResponse) {
+    option (google.api.http) = {
+      get: "/v1/home"
+    };
+  }
+  rpc ListMyTickets(ListMyTicketsRequest) returns (ListMyTicketsResponse) {
+    option (google.api.http) = {
+      get: "/v1/tickets"
+    };
+  }
+  rpc GetTicketDetail(GetTicketDetailRequest) returns (GetTicketDetailResponse) {
+    option (google.api.http) = {
+      get: "/v1/tickets/{ticket_id}"
+    };
+  }
+  rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse) {
+    option (google.api.http) = {
+      post: "/v1/tickets"
+      body: "*"
+    };
+  }
+  rpc SuggestArticles(SuggestArticlesRequest) returns (SuggestArticlesResponse) {
+    option (google.api.http) = {
+      get: "/v1/articles:suggest"
+    };
+  }
+  rpc AddComment(AddCommentRequest) returns (TicketComment) {
+    option (google.api.http) = {
+      post: "/v1/tickets/{ticket_id}/comments"
+      body: "*"
+    };
+  }
+  rpc ReopenTicket(ReopenTicketRequest) returns (TicketSummary) {
+    option (google.api.http) = {
+      post: "/v1/tickets/{ticket_id}:reopen"
+    };
+  }
+  rpc StartAttachmentUpload(StartAttachmentUploadRequest) returns (StartAttachmentUploadResponse) {
+    option (google.api.http) = {
+      post: "/v1/attachments:start"
+      body: "*"
+    };
+  }
+  rpc CompleteAttachmentUpload(CompleteAttachmentUploadRequest) returns (AttachmentInfo) {
+    option (google.api.http) = {
+      post: "/v1/attachments/{attachment_id}:complete"
+    };
+  }
+  rpc GetAttachmentUrl(GetAttachmentUrlRequest) returns (GetAttachmentUrlResponse) {
+    option (google.api.http) = {
+      get: "/v1/attachments/{attachment_id}/url"
+    };
+  }
+  rpc SearchKnowledge(SearchKnowledgeRequest) returns (SearchKnowledgeResponse) {
+    option (google.api.http) = {
+      get: "/v1/articles"
+    };
+  }
+  rpc GetArticle(GetArticleRequest) returns (Article) {
+    option (google.api.http) = {
+      get: "/v1/articles/{article_id}"
+    };
+  }
+  rpc RateArticle(RateArticleRequest) returns (Article) {
+    option (google.api.http) = {
+      post: "/v1/articles/{article_id}:rate"
+      body: "*"
+    };
+  }
+  rpc ListMyAssets(ListMyAssetsRequest) returns (ListMyAssetsResponse) {
+    option (google.api.http) = {
+      get: "/v1/assets"
+    };
+  }
+  rpc GetAsset(GetAssetRequest) returns (AssetCard) {
+    option (google.api.http) = {
+      get: "/v1/assets/{asset_id}"
+    };
+  }
+  rpc ReportAssetProblem(ReportAssetProblemRequest) returns (TicketSummary) {
+    option (google.api.http) = {
+      post: "/v1/assets/{asset_id}:reportProblem"
+      body: "*"
+    };
+  }
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/notifications"
+    };
+  }
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse) {
+    option (google.api.http) = {
+      post: "/v1/notifications:read"
+      body: "*"
+    };
+  }
+  rpc MarkAllRead(MarkAllReadRequest) returns (MarkReadResponse) {
+    option (google.api.http) = {
+      post: "/v1/notifications:readAll"
+    };
+  }
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse) {
+    option (google.api.http) = {
+      post: "/v1/devices"
+      body: "*"
+    };
+  }
+  rpc GetPreferences(GetPreferencesRequest) returns (Settings) {
+    option (google.api.http) = {
+      get: "/v1/preferences"
+    };
+  }
+  rpc SetPreferences(SetPreferencesRequest) returns (Settings) {
+    option (google.api.http) = {
+      put: "/v1/preferences"
+      body: "*"
+    };
+  }
+}

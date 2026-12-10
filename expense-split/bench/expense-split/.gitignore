@@ -1,0 +1,53 @@
+/.agents/runs/
+/.agents/skills/
+/.agents/prompts/
+/.agents/workflows/
+/.agents/operator/
+/.agents/local.compose.yaml
+/.agents/agents-context.json
+/.agents/agents-context.*.json
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Binary / build output
+bin/
+dist/
+
+# Go build & test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+go.work.sum
+__debug_bin*
+
+# Credentials
+*.pem
+*.key
+*-service-account.json
+
+# Coverage
+coverage.out
+coverage.html
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Scratch
+tmp/
+
+# Firebase emulator debug output
+firebase-debug.log
+firestore-debug.log

@@ -1,0 +1,10 @@
+from .an_article_from_draft_to_archive import AnArticleFromDraftToArchive
+from .customers_read_but_do_not_write import CustomersReadButDoNotWrite
+from .no_token_no_articles import NoTokenNoArticles
+from .paging_through_a_topic import PagingThroughATopic
+from .suggestions_for_a_new_ticket import SuggestionsForANewTicket
+from .tickets_cite_an_article import TicketsCiteAnArticle
+from .wrong_turns_writing_an_article import WrongTurnsWritingAnArticle
+
+ALL = (AnArticleFromDraftToArchive, CustomersReadButDoNotWrite, NoTokenNoArticles, WrongTurnsWritingAnArticle,
+       PagingThroughATopic, TicketsCiteAnArticle, SuggestionsForANewTicket)

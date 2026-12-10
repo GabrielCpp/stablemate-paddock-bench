@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --surface: #ffffff;
+            --border: #d9dde3;
+            --text: #1c2430;
+            --muted: #667085;
+            --accent: #2b5fd9;
+            --accent-text: #ffffff;
+            --danger: #b42318;
+            --info-bg: #e3edff;
+            --info-fg: #1d4bb5;
+            --warning-bg: #fdf0d2;
+            --warning-fg: #8a5a00;
+            --success-bg: #dff5e4;
+            --success-fg: #176639;
+            --muted-bg: #e9ebef;
+            --muted-fg: #4a5361;
+        }
+
+        body {
+            font-family: 'Plus+Jakarta+Sans', system-ui, sans-serif;
+            color: var(--text);
+            background: #e5e7eb;
+        }
+
+        /* Customer UI Components */
+        .badge {
+            display: inline-block;
+            padding: 0.1rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-success { background: var(--success-bg); color: var(--success-fg); }
+        .badge-warning { background: var(--warning-bg); color: var(--warning-fg); }
+        .badge-danger { background: #fde4e1; color: var(--danger); }
+        .badge-neutral { background: var(--muted-bg); color: var(--muted-fg); }
+
+        .ticket-card {
+            display: block;
+            padding: 0.8rem 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .sla-block {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        /* Flutter Specific Styles */
+        .flutter-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 16px;
+        }
+        .flutter-seed {
+            color: #1F6FEB;
+        }
+        
+        .iphone-frame {
+            width: 320px;
+            height: 650px;
+            background: #000;
+            border-radius: 40px;
+            padding: 12px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .iphone-screen {
+            background: #f3f4f6;
+            height: 100%;
+            width: 100%;
+            border-radius: 30px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen p-8 lg:p-12" data-sd-id="1">
+        <div class="max-w-[1400px] mx-auto" data-sd-id="2">
+            <div class="mb-12 border-b border-gray-300 pb-6" data-sd-id="3">
+                <h1 class="text-3xl font-bold text-gray-900" data-sd-id="4">Journey: 'Customer sees the clock'</h1>
+                <p class="text-gray-600" data-sd-id="5">The customer reads the same deadline and state on the web and on the phone.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16" data-sd-id="6">
+                <!-- LEFT: CUSTOMER WEB APP (SVELTEKIT) -->
+                <section class="space-y-12" data-sd-id="7">
+                    <div class="flex items-center gap-3 mb-4" data-sd-id="8">
+                        <iconify-icon icon="logos:svelte-icon" class="text-2xl"></iconify-icon>
+                        <h2 class="text-xl font-semibold uppercase tracking-wider text-gray-500" data-sd-id="9">Web Experience</h2>
+                    </div>
+
+                    <!-- Screen 1: Ticket Detail -->
+                    <div class="bg-[#f5f6f8] rounded-xl border border-[#d9dde3] p-8 shadow-sm" data-sd-id="10">
+                        <div class="flex flex-col gap-6" data-sd-id="11">
+                            <nav class="text-sm text-[#2b5fd9]" data-sd-id="12"><a href="#" id="nav-back-link" data-sd-id="13">← All tickets</a></nav>
+                            
+                            <div class="flex flex-wrap items-center gap-3" data-sd-id="14">
+                                <h1 class="text-2xl font-bold" data-sd-id="15">Laptop screen flickering</h1>
+                                <span class="badge badge-warning" data-sd-id="16">In Progress</span>
+                                <span class="badge badge-neutral" data-sd-id="17">Medium</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-4 py-3 border-y border-[#d9dde3]" data-sd-id="18">
+                                <div class="sla-block" data-sd-id="19">
+                                    <span class="text-[#667085] font-medium" data-sd-id="20">Resolve by</span>
+                                    <span class="font-semibold" data-sd-id="21">Tue 28 Oct, 14:00 EST</span>
+                                    <span class="badge badge-warning" data-sd-id="22">Due soon</span>
+                                </div>
+                                <span class="text-sm text-[#667085]" data-sd-id="23">ID: TD-9421</span>
+                                <span class="text-sm text-[#667085]" data-sd-id="24">Opened Oct 26</span>
+                            </div>
+
+                            <div class="bg-white border border-[#d9dde3] rounded-lg p-5 text-[#1c2430] leading-relaxed" data-sd-id="25">
+                                My external monitor works fine, but the built-in laptop screen has started flickering whenever I move the hinge. It's making it very difficult to work while traveling.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screen 2: My Tickets List -->
+                    <div class="bg-[#f5f6f8] rounded-xl border border-[#d9dde3] p-8 shadow-sm" data-sd-id="26">
+                         <div class="flex justify-between items-center mb-6" data-sd-id="27">
+                            <h2 class="text-2xl font-bold" data-sd-id="28">My tickets</h2>
+                            <button class="px-4 py-2 bg-[#2b5fd9] text-white rounded-md font-medium" id="new-ticket-btn" data-sd-id="29">New ticket</button>
+                        </div>
+                        
+                        <div class="flex flex-col gap-3" data-sd-id="30">
+                            <!-- Breached Entry -->
+                            <div class="ticket-card" data-sd-id="31">
+                                <div class="flex justify-between mb-2" data-sd-id="32">
+                                    <span class="font-semibold" data-sd-id="33">TD-8812 VPN Access Issues</span>
+                                    <div class="flex gap-2" data-sd-id="34">
+                                        <span class="badge badge-danger" data-sd-id="35">Breached</span>
+                                        <span class="badge badge-warning" data-sd-id="36">In Progress</span>
+                                    </div>
+                                </div>
+                                <div class="text-xs text-[#667085] flex gap-4" data-sd-id="37">
+                                    <span data-sd-id="38">Access Request</span>
+                                    <span data-sd-id="39">Updated 2h ago</span>
+                                    <span data-sd-id="40">assigned to Sarah Jenkins</span>
+                                </div>
+                            </div>
+
+                            <!-- On Time Entry -->
+                            <div class="ticket-card" data-sd-id="41">
+                                <div class="flex justify-between mb-2" data-sd-id="42">
+                                    <span class="font-semibold" data-sd-id="43">TD-9421 Laptop screen flickering</span>
+                                    <div class="flex gap-2" data-sd-id="44">
+                                        <span class="badge badge-warning" data-sd-id="45">Due soon</span>
+                                        <span class="badge badge-warning" data-sd-id="46">In Progress</span>
+                                    </div>
+                                </div>
+                                <div class="text-xs text-[#667085] flex gap-4" data-sd-id="47">
+                                    <span data-sd-id="48">Hardware</span>
+                                    <span data-sd-id="49">Updated 15m ago</span>
+                                    <span data-sd-id="50">assigned to Mike Ross</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Web Variants -->
+                    <div class="grid grid-cols-2 gap-4" data-sd-id="51">
+                        <div class="p-4 border border-dashed border-gray-400 rounded-lg" data-sd-id="52">
+                            <p class="text-xs font-bold text-gray-400 mb-2" data-sd-id="53">VARIANT: PAUSED</p>
+                            <div class="sla-block bg-gray-50 opacity-80" data-sd-id="54">
+                                <span class="text-[#667085]" data-sd-id="55">Paused: IT is waiting for you</span>
+                            </div>
+                        </div>
+                        <div class="p-4 border border-dashed border-gray-400 rounded-lg" data-sd-id="56">
+                            <p class="text-xs font-bold text-gray-400 mb-2" data-sd-id="57">VARIANT: RESOLVED (MISSED)</p>
+                            <div class="sla-block" data-sd-id="58">
+                                <span class="text-[#667085]" data-sd-id="59">Resolution:</span>
+                                <span class="badge badge-danger" data-sd-id="60">Missed</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RIGHT: FLUTTER APP (INSIDE PHONE FRAME) -->
+                <section class="flex flex-col items-center" data-sd-id="61">
+                    <div class="flex items-center gap-3 mb-8 self-start" data-sd-id="62">
+                        <iconify-icon icon="logos:flutter" class="text-2xl"></iconify-icon>
+                        <h2 class="text-xl font-semibold uppercase tracking-wider text-gray-500" data-sd-id="63">Mobile Experience</h2>
+                    </div>
+
+                    <div class="flex flex-col xl:flex-row gap-12 items-center xl:items-start" data-sd-id="64">
+                        <!-- Phone 1: Detail Screen -->
+                        <div class="iphone-frame" data-sd-id="65">
+                            <div class="iphone-screen custom-scrollbar" data-sd-id="66">
+                                <div class="bg-white px-4 py-8 border-b border-gray-200 sticky top-0 z-10" data-sd-id="67">
+                                    <div class="flex items-center gap-3" data-sd-id="68">
+                                        <iconify-icon icon="lucide:arrow-left" class="text-xl text-[#1F6FEB]"></iconify-icon>
+                                        <span class="font-bold text-lg" data-sd-id="69">Ticket Detail</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4 space-y-4" data-sd-id="70">
+                                    <h3 class="text-xl font-bold leading-tight" data-sd-id="71">Laptop screen flickering</h3>
+                                    
+                                    <div class="flex flex-wrap gap-2" data-sd-id="72">
+                                        <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs font-bold" data-sd-id="73">IN PROGRESS</span>
+                                        <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs" data-sd-id="74">Medium</span>
+                                        <span class="text-xs text-gray-500 font-mono" data-sd-id="75">TD-9421</span>
+                                    </div>
+
+                                    <!-- Mobile SLA Block -->
+                                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4" data-sd-id="76">
+                                        <div class="flex items-center justify-between mb-1" data-sd-id="77">
+                                            <span class="text-xs font-bold text-amber-800 uppercase" data-sd-id="78">Resolution deadline</span>
+                                            <span class="bg-amber-500 text-white px-2 py-0.5 rounded text-[10px] font-black" data-sd-id="79">DUE SOON</span>
+                                        </div>
+                                        <p class="text-sm text-amber-900 font-semibold" data-sd-id="80">Tue 28 Oct, 14:00 EST</p>
+                                    </div>
+
+                                    <p class="text-sm text-gray-500" data-sd-id="81">Assigned to Tech Support Level 2</p>
+                                    
+                                    <div class="text-sm leading-relaxed text-gray-700" data-sd-id="82">
+                                        My external monitor works fine, but the built-in laptop screen has started flickering whenever I move the hinge.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Phone 2: List Screen -->
+                        <div class="iphone-frame" data-sd-id="83">
+                            <div class="iphone-screen custom-scrollbar" data-sd-id="84">
+                                <div class="bg-white px-4 py-8 border-b border-gray-200 sticky top-0 z-10 flex justify-between items-center" data-sd-id="85">
+                                    <span class="font-bold text-lg" data-sd-id="86">My Tickets</span>
+                                    <iconify-icon icon="lucide:plus" class="text-2xl text-[#1F6FEB]"></iconify-icon>
+                                </div>
+
+                                <div class="p-4 space-y-3" data-sd-id="87">
+                                    <!-- Flutter Card 1 (Breached) -->
+                                    <div class="flutter-card" data-sd-id="88">
+                                        <div class="flex justify-between items-start" data-sd-id="89">
+                                            <span class="text-xs font-bold text-gray-400" data-sd-id="90">TD-8812</span>
+                                            <span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded text-[10px] font-bold" data-sd-id="91">BREACHED</span>
+                                        </div>
+                                        <h4 class="font-bold text-sm mt-1" data-sd-id="92">VPN Access Issues</h4>
+                                        <div class="mt-3 flex items-center justify-between text-[11px] text-gray-500" data-sd-id="93">
+                                            <span data-sd-id="94">Updated 2h ago</span>
+                                            <span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full" data-sd-id="95">In Progress</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Flutter Card 2 (On Time) -->
+                                    <div class="flutter-card" data-sd-id="96">
+                                        <div class="flex justify-between items-start" data-sd-id="97">
+                                            <span class="text-xs font-bold text-gray-400" data-sd-id="98">TD-9421</span>
+                                            <span class="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[10px] font-bold" data-sd-id="99">DUE SOON</span>
+                                        </div>
+                                        <h4 class="font-bold text-sm mt-1" data-sd-id="100">Laptop screen flickering</h4>
+                                        <div class="mt-3 flex items-center justify-between text-[11px] text-gray-500" data-sd-id="101">
+                                            <span data-sd-id="102">Updated 5m ago</span>
+                                            <span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full" data-sd-id="103">In Progress</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Variant: New Ticket (No Clock) -->
+                                    <div class="flutter-card border-l-4 border-blue-500" data-sd-id="104">
+                                        <div class="flex justify-between items-start" data-sd-id="105">
+                                            <span class="text-xs font-bold text-gray-400" data-sd-id="106">TD-1004</span>
+                                        </div>
+                                        <h4 class="font-bold text-sm mt-1" data-sd-id="107">New monitor setup</h4>
+                                        <div class="mt-3 flex items-center justify-between text-[11px] text-gray-500" data-sd-id="108">
+                                            <span data-sd-id="109">Just created</span>
+                                            <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px]" data-sd-id="110">New</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Variants -->
+                    <div class="mt-8 flex gap-4" data-sd-id="111">
+                        <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 text-center" data-sd-id="112">
+                             <p class="text-[10px] font-bold text-gray-400 mb-1" data-sd-id="113">MOBILE: RESOLVED (MET)</p>
+                             <div class="flex items-center gap-2" data-sd-id="114">
+                                <span class="text-xs text-gray-500" data-sd-id="115">Resolution:</span>
+                                <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold" data-sd-id="116">MET</span>
+                             </div>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 text-center" data-sd-id="117">
+                            <p class="text-[10px] font-bold text-gray-400 mb-1" data-sd-id="118">MOBILE: JUST CREATED</p>
+                            <div class="h-4 w-16 bg-gray-100 rounded animate-pulse mx-auto" data-sd-id="119"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+</body></html>

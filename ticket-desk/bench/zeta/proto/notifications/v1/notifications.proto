@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package notifications.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Notification {
+  string id = 1;
+  string recipient_id = 2;
+  string kind = 3;
+  string title = 4;
+  string body = 5;
+  string ticket_id = 6;
+  string asset_id = 7;
+  repeated string channels = 8;
+  bool read = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message SendNotificationRequest {
+  repeated string recipient_ids = 1;
+  string kind = 2;
+  string title = 3;
+  string body = 4;
+  string ticket_id = 5;
+  string asset_id = 6;
+  string actor_id = 7;
+}
+
+message SendNotificationResponse {
+  string event_id = 1;
+}
+
+message ListNotificationsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  string next_page_token = 2;
+}
+
+message ListUnreadRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListUnreadResponse {
+  repeated Notification notifications = 1;
+  string next_page_token = 2;
+  int32 unread_count = 3;
+}
+
+message MarkReadRequest {
+  repeated string ids = 1;
+}
+
+message MarkReadResponse {
+  int32 marked = 1;
+}
+
+message MarkAllReadRequest {}
+
+message MarkAllReadResponse {
+  int32 marked = 1;
+}
+
+message Device {
+  string push_token = 1;
+  string platform = 2;
+  string app_version = 3;
+  google.protobuf.Timestamp registered_at = 4;
+}
+
+message RegisterDeviceRequest {
+  string platform = 1;
+  string push_token = 2;
+  string app_version = 3;
+}
+
+message UnregisterDeviceRequest {
+  string push_token = 1;
+}
+
+message UnregisterDeviceResponse {}
+
+message StreamNotificationsRequest {}
+
+message StreamNotificationsResponse {
+  Notification notification = 1;
+  bool keepalive = 2;
+}
+
+service NotificationsService {
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc ListUnread(ListUnreadRequest) returns (ListUnreadResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  rpc MarkAllRead(MarkAllReadRequest) returns (MarkAllReadResponse);
+  rpc RegisterDevice(RegisterDeviceRequest) returns (Device);
+  rpc UnregisterDevice(UnregisterDeviceRequest) returns (UnregisterDeviceResponse);
+  rpc StreamNotifications(StreamNotificationsRequest) returns (stream StreamNotificationsResponse);
+}

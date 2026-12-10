@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sla-clock
+description: Helm chart for zeta sla-clock
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

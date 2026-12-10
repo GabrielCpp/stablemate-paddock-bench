@@ -1,0 +1,6 @@
+apiVersion: v2
+name: reporting-scheduler
+description: Helm chart for zeta reporting-scheduler
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

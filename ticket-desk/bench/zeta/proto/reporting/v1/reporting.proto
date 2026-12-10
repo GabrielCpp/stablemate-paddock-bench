@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package reporting.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Period {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+message QueueReport {
+  Period period = 1;
+  int32 total = 2;
+  map<string, int32> by_status = 3;
+  map<string, int32> by_category = 4;
+  map<string, int32> by_priority = 5;
+  map<string, int32> by_team = 6;
+}
+
+message AgentLoad {
+  string agent_id = 1;
+  string agent_name = 2;
+  int32 open = 3;
+  int32 in_progress = 4;
+  int64 median_age_seconds = 5;
+}
+
+message WorkloadReport {
+  repeated AgentLoad agents = 1;
+}
+
+message TeamSla {
+  string team_id = 1;
+  int32 response_met = 2;
+  int32 response_breached = 3;
+  int32 resolution_met = 4;
+  int32 resolution_breached = 5;
+  double avg_response_minutes = 6;
+  double avg_resolution_minutes = 7;
+}
+
+message SlaReport {
+  Period period = 1;
+  repeated TeamSla teams = 2;
+}
+
+message GetQueueReportRequest {
+  Period period = 1;
+}
+
+message GetAgentWorkloadRequest {}
+
+message GetSlaReportRequest {
+  Period period = 1;
+  string team_id = 2;
+}
+
+message ScheduledReport {
+  string id = 1;
+  string kind = 2;
+  string cron = 3;
+  repeated string recipients = 4;
+  string created_by = 5;
+  google.protobuf.Timestamp last_run_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListScheduledReportsRequest {}
+
+message ListScheduledReportsResponse {
+  repeated ScheduledReport reports = 1;
+}
+
+message CreateScheduledReportRequest {
+  string kind = 1;
+  string cron = 2;
+  repeated string recipients = 3;
+}
+
+message DeleteScheduledReportRequest {
+  string id = 1;
+}
+
+message DeleteScheduledReportResponse {}
+
+message RunReportRequest {
+  string kind = 1;
+  repeated string recipients = 2;
+}
+
+message ReportResult {
+  string id = 1;
+  string schedule_id = 2;
+  string kind = 3;
+  string payload_json = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+service ReportingService {
+  rpc GetQueueReport(GetQueueReportRequest) returns (QueueReport);
+  rpc GetAgentWorkload(GetAgentWorkloadRequest) returns (WorkloadReport);
+  rpc GetSlaReport(GetSlaReportRequest) returns (SlaReport);
+  rpc ListScheduledReports(ListScheduledReportsRequest) returns (ListScheduledReportsResponse);
+  rpc CreateScheduledReport(CreateScheduledReportRequest) returns (ScheduledReport);
+  rpc DeleteScheduledReport(DeleteScheduledReportRequest) returns (DeleteScheduledReportResponse);
+  rpc RunReport(RunReportRequest) returns (ReportResult);
+}

@@ -1,0 +1,21 @@
+appId: com.example.kappa
+---
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn: "Sign in with company account"
+      - tapOn:
+          text: "Use without an account"
+          optional: true
+      - tapOn:
+          text: "Accept & continue"
+          optional: true
+      - tapOn:
+          text: "No thanks"
+          optional: true
+      - tapOn: ".*dana@example\\.com.*"
+      - extendedWaitUntil:
+          visible: "Hello, Dana Customer"
+          timeout: 60000

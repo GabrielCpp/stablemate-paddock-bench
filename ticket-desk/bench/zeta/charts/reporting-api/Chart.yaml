@@ -1,0 +1,6 @@
+apiVersion: v2
+name: reporting-api
+description: Helm chart for zeta reporting-api
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,36 @@
+replicaCount: 1
+
+image:
+  repository: example.com/zeta/reporting
+  tag: latest
+  pullPolicy: IfNotPresent
+
+args:
+  - handle
+  - scheduler
+
+healthPort: 8081
+
+serviceAccount:
+  annotations: {}
+
+env:
+  AWS_REGION: us-east-1
+  EVENT_BUS_NAME: ticket-desk
+  LOG_LEVEL: info
+  COMPANY_TZ: Europe/Paris
+  DYNAMO_TABLE_REPORTS: reports
+  OIDC_ISSUER: https://idp.example.com
+  OIDC_AUDIENCE: zeta
+
+secretEnv:
+  SERVICE_TOKEN:
+    name: zeta-service
+    key: token
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

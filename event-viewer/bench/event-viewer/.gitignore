@@ -1,0 +1,6 @@
+*.tfstate*
+.terraform/
+bin/
+/api/api
+/handler/handler
+__pycache__/

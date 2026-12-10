@@ -1,0 +1,31 @@
+repo:
+  name: gamma
+
+agents:
+  claude: true
+  codex: false
+  copilot: false
+
+skills:
+  - farrier/*
+  - groom/*
+  - ostler/*
+  - saddlebag/*
+  - workhorse/*
+
+services:
+  customer-ui:
+    path: apps/customer-ui
+    lint: yarn check
+    test: yarn test
+    regression: yarn check && yarn test
+  it-portal:
+    path: apps/it-portal
+    lint: yarn check
+    test: yarn test
+    regression: yarn check && yarn test
+
+qa:
+  tools:
+    - docker
+    - npm

@@ -1,0 +1,186 @@
+{
+  "@@locale": "en",
+  "appTitle": "Ticket Desk",
+  "signInTitle": "Sign in",
+  "signInSubtitle": "Continue with your company account.",
+  "signInButton": "Sign in with company account",
+  "signOut": "Sign out",
+  "signInFailed": "Sign-in failed: {reason}",
+  "@signInFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tabHome": "Home",
+  "tabTickets": "Tickets",
+  "tabHelp": "Help",
+  "tabDevices": "Devices",
+  "tabInbox": "Inbox",
+  "homeGreeting": "Hello, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeOpenTickets": "Open tickets",
+  "homeUnread": "Unread",
+  "homeDevices": "My devices",
+  "homeNoOpenTickets": "Nothing open right now.",
+  "homeNewestArticles": "New in the help centre",
+  "seeAll": "See all",
+  "myTickets": "My tickets",
+  "newTicket": "New ticket",
+  "sortNewestFirst": "Show newest first",
+  "sortOldestFirst": "Show oldest first",
+  "noTicketsTitle": "No tickets yet",
+  "noTicketsBody": "Open a ticket when something needs IT support.",
+  "loadFailed": "Could not load: {reason}",
+  "@loadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "retry": "Retry",
+  "refresh": "Refresh",
+  "titleLabel": "Title",
+  "titleRequired": "Enter a title",
+  "titleTooLong": "Keep the title under 120 characters",
+  "descriptionLabel": "Description",
+  "descriptionRequired": "Describe the problem",
+  "categoryLabel": "Category",
+  "priorityLabel": "Priority",
+  "priorityLow": "Low",
+  "priorityNormal": "Normal",
+  "deviceLabel": "Device (optional)",
+  "addPhoto": "Add a photo",
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "attachmentsLabel": "Attachments",
+  "attachmentUploading": "Uploading",
+  "attachmentFailed": "Upload failed",
+  "attachmentReady": "Ready",
+  "removeAttachment": "Remove",
+  "suggestedArticles": "These articles may help",
+  "submitTicket": "Open ticket",
+  "ticketDetail": "Ticket",
+  "assignedTo": "Assigned to {agent}",
+  "@assignedTo": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "unassigned": "Not assigned yet",
+  "slaHeading": "Service level",
+  "slaResponseDue": "First response by {when}",
+  "@slaResponseDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "slaResolutionDue": "Resolution by {when}",
+  "@slaResolutionDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "slaBreached": "Past due",
+  "slaPaused": "Timer paused while we wait for you",
+  "attachmentsHeading": "Attachments",
+  "noAttachments": "No attachments",
+  "scanPending": "Scan pending",
+  "scanBlocked": "Blocked",
+  "devicesHeading": "Devices",
+  "comments": "Comments",
+  "noComments": "No comments yet",
+  "commentLabel": "Write a reply",
+  "sendComment": "Send reply",
+  "reopenTicket": "Reopen ticket",
+  "you": "You",
+  "statusOpen": "Open",
+  "statusTriaged": "Triaged",
+  "statusInProgress": "In progress",
+  "statusWaitingOnCustomer": "Waiting on you",
+  "statusResolved": "Resolved",
+  "statusClosed": "Closed",
+  "statusCancelled": "Cancelled",
+  "statusUnknown": "Unknown",
+  "categoryHardware": "Hardware",
+  "categorySoftware": "Software",
+  "categoryAccess": "Access",
+  "categoryNetwork": "Network",
+  "categoryOther": "Other",
+  "categoryUnknown": "Unspecified",
+  "dismiss": "Dismiss",
+  "openTicket": "Open ticket",
+  "actionFailed": "Something went wrong: {reason}",
+  "@actionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "helpTitle": "Help centre",
+  "searchHint": "Search articles",
+  "noArticles": "No articles found.",
+  "articleTitle": "Article",
+  "articleHelpfulQuestion": "Was this article helpful?",
+  "yes": "Yes",
+  "no": "No",
+  "ratingThanks": "Thanks for the feedback.",
+  "helpfulCount": "{count} found this helpful",
+  "@helpfulCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesTitle": "My devices",
+  "noDevices": "No devices are assigned to you.",
+  "deviceWarranty": "Warranty until {date}",
+  "@deviceWarranty": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblem": "Report a problem",
+  "reportTitleLabel": "What is wrong?",
+  "reportSend": "Send report",
+  "reportSent": "Report sent. A ticket is open.",
+  "inboxTitle": "Inbox",
+  "markAllRead": "Mark all read",
+  "noNotifications": "You are all caught up.",
+  "settingsTitle": "Settings",
+  "notificationsHeading": "Notifications",
+  "channelPush": "Push",
+  "channelSms": "Text",
+  "channelInApp": "In app",
+  "inAppAlwaysOn": "In-app notifications are always on.",
+  "localeLabel": "Language",
+  "timeZoneLabel": "Time zone",
+  "saved": "Saved",
+  "kindTicketAssigned": "Ticket assigned",
+  "kindTicketStatus": "Ticket status changes",
+  "kindTicketComment": "New comments",
+  "kindTicketMention": "Mentions",
+  "kindSlaBreachWarning": "Deadline warnings",
+  "kindSlaBreached": "Missed deadlines",
+  "kindAssetAssigned": "Device assigned",
+  "kindReportReady": "Reports",
+  "kindOther": "Other updates"
+}

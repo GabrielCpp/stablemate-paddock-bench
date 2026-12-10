@@ -1,0 +1,2 @@
+- CompleteUpload: StartUpload refuses a declared size over 25 MB, but CompleteUpload keeps whatever size the bucket holds, so a file of any size can be completed after declaring a small one. Is the 25 MB bound meant for the stored file too?
+- StartUpload: staff attach to any ticket id without asking the ticket service whether it exists. Is an attachment on a ticket nobody holds meant to be possible?

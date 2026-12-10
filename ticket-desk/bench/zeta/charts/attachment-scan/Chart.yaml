@@ -1,0 +1,6 @@
+apiVersion: v2
+name: attachment-scan
+description: Helm chart for zeta attachment-scan
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

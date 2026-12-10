@@ -1,0 +1,8 @@
+version: v2
+plugins:
+  - local: protoc-gen-dart
+    out: lib/api
+inputs:
+  - directory: ../zeta
+    paths:
+      - ../zeta/proto/mobilegateway/v1

@@ -1,0 +1,6 @@
+appId: com.example.kappa
+---
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 15000

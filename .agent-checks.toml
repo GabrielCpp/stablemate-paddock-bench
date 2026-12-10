@@ -1,0 +1,7 @@
+[check-clones]
+ignore = [
+  "*/bench/**",
+  "**/node_modules/**", "**/vendor/**", "**/dist/**", "**/build/**", "**/.venv/**",
+  "**/__pycache__/**", "**/mocks/**", "**/mock/**", "**/fixtures/**", "**/testdata/**",
+  "**/migrations/**",
+]

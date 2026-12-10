@@ -1,0 +1,50 @@
+app: customer-ui
+
+replicaCount: 2
+
+image:
+  repository: example.com/gamma/customer-ui
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+ingress:
+  enabled: true
+  className: nginx
+  host: tickets.example.com
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: ""
+
+config:
+  publicUrl: https://tickets.example.com
+  oidcIssuer: https://id.example.com
+  oidcClientId: ticket-desk-web
+  bodySizeLimit: 15M
+  grpc:
+    ticket: ticket.zeta.svc.cluster.local:50051
+    user: user.zeta.svc.cluster.local:50052
+    notifications: notifications.zeta.svc.cluster.local:50053
+    asset: asset.zeta.svc.cluster.local:50054
+    sla: sla.zeta.svc.cluster.local:50055
+    knowledge: knowledge.zeta.svc.cluster.local:50056
+    attachment: attachment.zeta.svc.cluster.local:50057
+    audit: audit.zeta.svc.cluster.local:50058
+    reporting: reporting.zeta.svc.cluster.local:50059
+
+secrets:
+  existingSecret: ""
+  oidcClientSecret: ""
+  sessionSecret: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 256Mi

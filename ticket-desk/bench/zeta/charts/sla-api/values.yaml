@@ -1,0 +1,41 @@
+replicaCount: 2
+
+image:
+  repository: example.com/zeta/sla
+  tag: latest
+  pullPolicy: IfNotPresent
+
+args:
+  - serve
+
+service:
+  type: ClusterIP
+  port: 50055
+
+healthPort: 8081
+
+serviceAccount:
+  annotations: {}
+
+env:
+  AWS_REGION: us-east-1
+  EVENT_BUS_NAME: ticket-desk
+  LOG_LEVEL: info
+  COMPANY_TZ: Europe/Paris
+  DYNAMO_TABLE_SLA_TIMERS: sla_timers
+  DYNAMO_TABLE_SLA_POLICIES: sla_policies
+  OIDC_ISSUER: https://idp.example.com
+  OIDC_AUDIENCE: zeta
+  GRPC_ADDR: ":50055"
+
+secretEnv:
+  SERVICE_TOKEN:
+    name: zeta-service
+    key: token
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

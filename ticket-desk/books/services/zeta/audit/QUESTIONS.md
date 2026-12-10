@@ -1,0 +1,1 @@
+- ListAuditEvents: an object id sent without its kind reads only the last seven days, while the same id with its kind is read at any age; the operator's `list --object` fills in the kind `ticket` for this case and the gRPC call does not. Is the window meant for an id without a kind, or should the call find the object at any age as well?

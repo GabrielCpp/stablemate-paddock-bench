@@ -1,0 +1,4 @@
+- ReopenTicket: should a reopened ticket's response timer start again? The service restarts only the resolution timer, on the reading that the customer was already answered.
+- ListAtRisk: should a window of 0 minutes ask for the timers already due? The service reads 0, or less, as an hour.
+- GetAttainment: should a period the service does not know be refused? It is read as a week today.
+- UpsertPolicy: should a write that leaves out notify_team_lead or raise_priority keep the stored flags? proto3 cannot tell a flag left out from one turned off, so it turns them off.

@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn check
+      - run: yarn test
+      - run: yarn build
+      - uses: azure/setup-helm@v4
+      - run: helm lint charts/web --set secrets.oidcClientSecret=ci --set secrets.sessionSecret=ci

@@ -1,0 +1,46 @@
+replicaCount: 2
+
+image:
+  repository: example.com/zeta/notifications
+  tag: latest
+  pullPolicy: IfNotPresent
+
+args:
+  - handle
+  - dispatch
+
+healthPort: 8081
+
+serviceAccount:
+  annotations: {}
+
+env:
+  AWS_REGION: us-east-1
+  EVENT_BUS_NAME: ticket-desk
+  LOG_LEVEL: info
+  COMPANY_TZ: Europe/Paris
+  DYNAMO_TABLE_NOTIFICATIONS: notifications
+  DYNAMO_TABLE_DEVICES: devices
+  QUEUE_URL_NOTIFICATIONS: ""
+  OIDC_ISSUER: https://idp.example.com
+  OIDC_AUDIENCE: zeta
+  MESSAGING_API_URL: https://messaging.example.com
+  PUSH_API_URL: https://push.example.com
+
+secretEnv:
+  SERVICE_TOKEN:
+    name: zeta-service
+    key: token
+  MESSAGING_API_TOKEN:
+    name: zeta-messaging
+    key: token
+  PUSH_API_KEY:
+    name: zeta-push
+    key: key
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

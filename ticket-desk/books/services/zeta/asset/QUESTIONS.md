@@ -1,0 +1,2 @@
+- UpdateAsset: should an edit refuse a model, notes or place over 500 bytes, as a create does? The edit checks no length today.
+- AssignAsset: should the service store the holder's sub as the user service resolved it? An assignment to "Casey" or "casey@example.com" finds Casey, but is stored as typed, so the asset never shows on Casey's own list.

@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package sla.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Policy {
+  string category = 1;
+  string priority = 2;
+  int32 first_response_minutes = 3;
+  int32 resolution_minutes = 4;
+  bool notify_team_lead = 5;
+  bool raise_priority = 6;
+}
+
+message TimerState {
+  google.protobuf.Timestamp due = 1;
+  int64 remaining_minutes = 2;
+  int32 target_minutes = 3;
+  bool running = 4;
+  bool stopped = 5;
+  bool warned = 6;
+  bool breached = 7;
+  google.protobuf.Timestamp stopped_at = 8;
+}
+
+message TicketSla {
+  string ticket_id = 1;
+  string team_id = 2;
+  bool paused = 3;
+  TimerState response = 4;
+  TimerState resolution = 5;
+}
+
+message ListPoliciesRequest {}
+
+message ListPoliciesResponse {
+  repeated Policy policies = 1;
+}
+
+message GetPolicyRequest {
+  string category = 1;
+  string priority = 2;
+}
+
+message UpsertPolicyRequest {
+  Policy policy = 1;
+}
+
+message DeletePolicyRequest {
+  string category = 1;
+  string priority = 2;
+}
+
+message DeletePolicyResponse {}
+
+message GetTicketSlaRequest {
+  string ticket_id = 1;
+}
+
+message ListAtRiskRequest {
+  int32 within_minutes = 1;
+  string team_id = 2;
+}
+
+message AtRiskTicket {
+  TicketSla sla = 1;
+  string timer = 2;
+  google.protobuf.Timestamp due = 3;
+  int64 remaining_minutes = 4;
+}
+
+message ListAtRiskResponse {
+  repeated AtRiskTicket tickets = 1;
+}
+
+message GetAttainmentRequest {
+  string team_id = 1;
+  string period = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message TeamAttainment {
+  string team_id = 1;
+  string period = 2;
+  int32 response_met = 3;
+  int32 response_breached = 4;
+  int32 resolution_met = 5;
+  int32 resolution_breached = 6;
+  double avg_response_minutes = 7;
+  double avg_resolution_minutes = 8;
+}
+
+message GetAttainmentResponse {
+  repeated TeamAttainment teams = 1;
+}
+
+service SlaService {
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse);
+  rpc GetPolicy(GetPolicyRequest) returns (Policy);
+  rpc UpsertPolicy(UpsertPolicyRequest) returns (Policy);
+  rpc DeletePolicy(DeletePolicyRequest) returns (DeletePolicyResponse);
+  rpc GetTicketSla(GetTicketSlaRequest) returns (TicketSla);
+  rpc ListAtRisk(ListAtRiskRequest) returns (ListAtRiskResponse);
+  rpc GetAttainment(GetAttainmentRequest) returns (GetAttainmentResponse);
+}

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "web.name" . }}
+  labels:
+    {{- include "web.labels" . | nindent 4 }}
+data:
+  OIDC_ISSUER: {{ .Values.config.oidcIssuer | quote }}
+  OIDC_CLIENT_ID: {{ .Values.config.oidcClientId | quote }}
+  PUBLIC_APP_URL: {{ .Values.config.publicUrl | quote }}
+  ORIGIN: {{ .Values.config.publicUrl | quote }}
+  BODY_SIZE_LIMIT: {{ .Values.config.bodySizeLimit | quote }}
+  {{- range $service, $address := .Values.config.grpc }}
+  GRPC_{{ upper $service }}_ADDR: {{ $address | quote }}
+  {{- end }}

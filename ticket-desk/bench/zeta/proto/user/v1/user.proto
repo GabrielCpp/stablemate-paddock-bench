@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_CUSTOMER = 1;
+  USER_ROLE_AGENT = 2;
+  USER_ROLE_ADMIN = 3;
+}
+
+message User {
+  string sub = 1;
+  string email = 2;
+  string name = 3;
+  string phone = 4;
+  UserRole role = 5;
+  string team_id = 6;
+  bool is_team_lead = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message Team {
+  string id = 1;
+  string name = 2;
+  string lead_id = 3;
+  repeated string member_ids = 4;
+}
+
+message KindPreference {
+  string kind = 1;
+  bool push = 2;
+  bool sms = 3;
+  bool in_app = 4;
+}
+
+message Preferences {
+  repeated KindPreference kinds = 1;
+  string locale = 2;
+  string time_zone = 3;
+}
+
+message GetMeRequest {}
+
+message GetUserRequest {
+  string sub = 1;
+}
+
+message ListUsersRequest {
+  UserRole role = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  string next_page_token = 2;
+}
+
+message ListAgentsRequest {
+  string team_id = 1;
+}
+
+message ListAgentsResponse {
+  repeated User agents = 1;
+}
+
+message SetRoleRequest {
+  string sub = 1;
+  UserRole role = 2;
+}
+
+message CreateTeamRequest {
+  string name = 1;
+  string lead_id = 2;
+  repeated string member_ids = 3;
+}
+
+message UpdateTeamRequest {
+  string team_id = 1;
+  string name = 2;
+  string lead_id = 3;
+}
+
+message GetTeamRequest {
+  string team_id = 1;
+}
+
+message ListTeamsRequest {}
+
+message ListTeamsResponse {
+  repeated Team teams = 1;
+}
+
+message SetTeamMembersRequest {
+  string team_id = 1;
+  repeated string member_ids = 2;
+}
+
+message GetPreferencesRequest {
+  string sub = 1;
+}
+
+message SetPreferencesRequest {
+  Preferences preferences = 1;
+}
+
+service UserService {
+  rpc GetMe(GetMeRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+  rpc SetRole(SetRoleRequest) returns (User);
+  rpc CreateTeam(CreateTeamRequest) returns (Team);
+  rpc UpdateTeam(UpdateTeamRequest) returns (Team);
+  rpc ListTeams(ListTeamsRequest) returns (ListTeamsResponse);
+  rpc GetTeam(GetTeamRequest) returns (Team);
+  rpc SetTeamMembers(SetTeamMembersRequest) returns (Team);
+  rpc GetPreferences(GetPreferencesRequest) returns (Preferences);
+  rpc SetPreferences(SetPreferencesRequest) returns (Preferences);
+}

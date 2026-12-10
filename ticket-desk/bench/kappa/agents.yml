@@ -1,0 +1,28 @@
+repo:
+  name: kappa
+
+agents:
+  claude: true
+  codex: false
+  copilot: false
+
+skills:
+  - farrier/*
+  - groom/*
+  - ostler/*
+  - saddlebag/*
+  - workhorse/*
+
+services:
+  kappa:
+    path: .
+    lint: flutter analyze
+    test: flutter test
+    regression: flutter analyze && flutter test
+
+qa:
+  tools:
+    - docker
+    - flutter
+    - adb
+    - maestro

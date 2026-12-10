@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package audit.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message AuditEvent {
+  string id = 1;
+  string actor = 2;
+  string action = 3;
+  string object_kind = 4;
+  string object_id = 5;
+  string before_json = 6;
+  string after_json = 7;
+  string request_id = 8;
+  string source = 9;
+  google.protobuf.Timestamp at = 10;
+}
+
+message ListAuditEventsRequest {
+  string object_kind = 1;
+  string object_id = 2;
+  string actor = 3;
+  string action = 4;
+  google.protobuf.Timestamp from = 5;
+  google.protobuf.Timestamp to = 6;
+  int32 page_size = 7;
+  string page_token = 8;
+}
+
+message ListAuditEventsResponse {
+  repeated AuditEvent events = 1;
+  string next_page_token = 2;
+}
+
+message GetAuditEventRequest {
+  string object_kind = 1;
+  string object_id = 2;
+  string event_id = 3;
+}
+
+message ExportAuditEventsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+service AuditService {
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc GetAuditEvent(GetAuditEventRequest) returns (AuditEvent);
+  rpc ExportAuditEvents(ExportAuditEventsRequest) returns (stream AuditEvent);
+}

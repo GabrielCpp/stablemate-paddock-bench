@@ -1,0 +1,29 @@
+{
+  "name": "@gamma/protobuf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./asset": "./src/asset.ts",
+    "./attachment": "./src/attachment.ts",
+    "./audit": "./src/audit.ts",
+    "./knowledge": "./src/knowledge.ts",
+    "./notifications": "./src/notifications.ts",
+    "./reporting": "./src/reporting.ts",
+    "./sla": "./src/sla.ts",
+    "./ticket": "./src/ticket.ts",
+    "./user": "./src/user.ts"
+  },
+  "scripts": {
+    "gen": "buf generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "echo no tests"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.16.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "^2.16.0",
+    "typescript": "^5.9.3"
+  }
+}

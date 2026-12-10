@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package asset.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum AssetKind {
+  ASSET_KIND_UNSPECIFIED = 0;
+  ASSET_KIND_LAPTOP = 1;
+  ASSET_KIND_MONITOR = 2;
+  ASSET_KIND_PHONE = 3;
+  ASSET_KIND_PERIPHERAL = 4;
+  ASSET_KIND_LICENSE = 5;
+}
+
+enum AssetStatus {
+  ASSET_STATUS_UNSPECIFIED = 0;
+  ASSET_STATUS_IN_STOCK = 1;
+  ASSET_STATUS_ASSIGNED = 2;
+  ASSET_STATUS_IN_REPAIR = 3;
+  ASSET_STATUS_RETIRED = 4;
+}
+
+message Asset {
+  string id = 1;
+  string tag = 2;
+  AssetKind kind = 3;
+  string model = 4;
+  string serial = 5;
+  AssetStatus status = 6;
+  string holder_id = 7;
+  string location = 8;
+  google.protobuf.Timestamp purchase_date = 9;
+  google.protobuf.Timestamp warranty_end = 10;
+  string notes = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message HistoryEntry {
+  string id = 1;
+  string asset_id = 2;
+  string field = 3;
+  string from = 4;
+  string to = 5;
+  string actor_id = 6;
+  string ticket_id = 7;
+  google.protobuf.Timestamp at = 8;
+}
+
+message CreateAssetRequest {
+  string tag = 1;
+  AssetKind kind = 2;
+  string model = 3;
+  string serial = 4;
+  string location = 5;
+  google.protobuf.Timestamp purchase_date = 6;
+  google.protobuf.Timestamp warranty_end = 7;
+  string notes = 8;
+}
+
+message UpdateAssetRequest {
+  string asset_id = 1;
+  string model = 2;
+  string serial = 3;
+  string location = 4;
+  google.protobuf.Timestamp warranty_end = 5;
+  string notes = 6;
+}
+
+message RetireAssetRequest {
+  string asset_id = 1;
+  string reason = 2;
+}
+
+message GetAssetRequest {
+  string asset_id = 1;
+}
+
+message ListAssetsRequest {
+  AssetKind kind = 1;
+  AssetStatus status = 2;
+  string holder_id = 3;
+  string location = 4;
+  int32 page_size = 5;
+  string page_token = 6;
+}
+
+message ListAssetsResponse {
+  repeated Asset assets = 1;
+  string next_page_token = 2;
+}
+
+message ListMyAssetsRequest {}
+
+message SearchAssetsRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message AssignAssetRequest {
+  string asset_id = 1;
+  string holder_id = 2;
+}
+
+message UnassignAssetRequest {
+  string asset_id = 1;
+}
+
+message RepairRequest {
+  string asset_id = 1;
+  string ticket_id = 2;
+}
+
+message ListAssetHistoryRequest {
+  string asset_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListAssetHistoryResponse {
+  repeated HistoryEntry entries = 1;
+  string next_page_token = 2;
+}
+
+service AssetService {
+  rpc CreateAsset(CreateAssetRequest) returns (Asset);
+  rpc UpdateAsset(UpdateAssetRequest) returns (Asset);
+  rpc RetireAsset(RetireAssetRequest) returns (Asset);
+  rpc GetAsset(GetAssetRequest) returns (Asset);
+  rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
+  rpc ListMyAssets(ListMyAssetsRequest) returns (ListAssetsResponse);
+  rpc SearchAssets(SearchAssetsRequest) returns (ListAssetsResponse);
+  rpc AssignAsset(AssignAssetRequest) returns (Asset);
+  rpc UnassignAsset(UnassignAssetRequest) returns (Asset);
+  rpc MarkInRepair(RepairRequest) returns (Asset);
+  rpc MarkRepaired(RepairRequest) returns (Asset);
+  rpc ListAssetHistory(ListAssetHistoryRequest) returns (ListAssetHistoryResponse);
+}

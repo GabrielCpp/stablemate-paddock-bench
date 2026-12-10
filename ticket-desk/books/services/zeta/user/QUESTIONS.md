@@ -1,0 +1,2 @@
+- SetRole: Should taking the agent role away from a person also take them out of their team? Today they stay a member, and a later rename of that team is refused because a member is not an agent.
+- ListAgents: Should an admin who leads or joins a team be listed among that team's agents?

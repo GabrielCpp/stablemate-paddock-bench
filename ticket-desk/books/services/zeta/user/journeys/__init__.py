@@ -1,0 +1,7 @@
+from .an_admin_builds_a_team import AnAdminBuildsATeam
+from .an_admin_promotes_dana import AnAdminPromotesDana
+from .casey_tunes_her_notifications import CaseyTunesHerNotifications
+from .nobody_signed_in import NobodySignedIn
+from .people_look_each_other_up import PeopleLookEachOtherUp
+
+ALL = (PeopleLookEachOtherUp, AnAdminPromotesDana, AnAdminBuildsATeam, CaseyTunesHerNotifications, NobodySignedIn)

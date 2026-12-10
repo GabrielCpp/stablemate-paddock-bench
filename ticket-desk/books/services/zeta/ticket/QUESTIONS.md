@@ -1,0 +1,4 @@
+- AssignTicket: should routing a ticket to a team check that the user service knows the team, as assigning an agent checks the agent?
+- LinkArticle: should linking an article ask the knowledge service whether the article exists, as linking an asset asks the asset service?
+- LinkArticle: should an article id of spaces be refused like an empty one?
+- ListMyTickets: should a customer's own list page past her unfinished tickets in a way that keeps a finished ticket reachable without reading every page?

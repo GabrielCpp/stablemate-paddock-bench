@@ -1,0 +1,45 @@
+services:
+  floci:
+    ports: !override
+      - "127.0.0.1:24566:4566"
+  oidc-mock:
+    ports: !override
+      - "127.0.0.1:29000:9000"
+  messaging-stub:
+    ports: !reset []
+  push-stub:
+    ports: !reset []
+  ticket-api:
+    ports: !override
+      - "127.0.0.1:52051:50051"
+  user-api:
+    ports: !override
+      - "127.0.0.1:52052:50052"
+  notifications-api:
+    ports: !override
+      - "127.0.0.1:52053:50053"
+  asset-api:
+    ports: !override
+      - "127.0.0.1:52054:50054"
+  sla-api:
+    ports: !override
+      - "127.0.0.1:52055:50055"
+  knowledge-api:
+    ports: !override
+      - "127.0.0.1:52056:50056"
+  attachment-api:
+    ports: !override
+      - "127.0.0.1:52057:50057"
+    environment:
+      S3_PUBLIC_ENDPOINT: http://localhost:24566
+  attachment-scan:
+    environment:
+      S3_PUBLIC_ENDPOINT: http://localhost:24566
+  audit-api:
+    ports: !override
+      - "127.0.0.1:52058:50058"
+  reporting-api:
+    ports: !override
+      - "127.0.0.1:52059:50059"
+  mobile-gateway-api:
+    ports: !reset []

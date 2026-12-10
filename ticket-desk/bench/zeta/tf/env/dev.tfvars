@@ -1,0 +1,12 @@
+environment            = "dev"
+cluster_name           = "zeta-dev"
+cluster_endpoint       = "https://dev.eks.example.com"
+cluster_ca_certificate = ""
+oidc_provider_arn      = "arn:aws:iam::111111111111:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/EXAMPLEDEV"
+oidc_provider_url      = "oidc.eks.us-east-1.amazonaws.com/id/EXAMPLEDEV"
+image_tag              = "dev"
+idp_issuer             = "https://idp.dev.example.com"
+messaging_api_url      = "https://messaging.example.com"
+push_api_url         = "https://push.example.com"
+replicas               = 1
+autoclose_after        = "1h"

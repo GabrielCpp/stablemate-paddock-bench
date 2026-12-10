@@ -1,0 +1,9 @@
+from .an_admin_looks_up_one_change import AnAdminLooksUpOneChange
+from .an_admin_reads_a_tickets_history import AnAdminReadsATicketsHistory
+from .one_persons_trail_across_the_desk import OnePersonsTrailAcrossTheDesk
+from .only_an_admin_reads_the_log import OnlyAnAdminReadsTheLog
+from .the_log_is_read_a_page_at_a_time import TheLogIsReadAPageAtATime
+from .the_services_report_what_they_did import TheServicesReportWhatTheyDid
+
+ALL = (AnAdminLooksUpOneChange, AnAdminReadsATicketsHistory, TheLogIsReadAPageAtATime, OnlyAnAdminReadsTheLog, OnePersonsTrailAcrossTheDesk,
+       TheServicesReportWhatTheyDid)

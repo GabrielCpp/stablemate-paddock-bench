@@ -1,0 +1,42 @@
+replicaCount: 2
+
+image:
+  repository: example.com/zeta/mobile-gateway
+  tag: latest
+  pullPolicy: IfNotPresent
+
+args:
+  - serve
+
+service:
+  type: ClusterIP
+  port: 8060
+
+grpcPort: 50060
+
+healthPort: 8081
+
+serviceAccount:
+  annotations: {}
+
+env:
+  AWS_REGION: us-east-1
+  EVENT_BUS_NAME: ticket-desk
+  LOG_LEVEL: info
+  COMPANY_TZ: Europe/Paris
+  OIDC_ISSUER: https://idp.example.com
+  OIDC_AUDIENCE: zeta
+  GRPC_ADDR: ":50060"
+  HTTP_ADDR: ":8060"
+
+secretEnv:
+  SERVICE_TOKEN:
+    name: zeta-service
+    key: token
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

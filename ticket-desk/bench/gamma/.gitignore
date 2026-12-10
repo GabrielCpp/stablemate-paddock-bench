@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.svelte-kit/
+.env
+.env.local
+.yarn/*
+!.yarn/releases
+!.yarn/plugins
+*.tsbuildinfo
+.terraform/
+*.tfstate*
+.DS_Store

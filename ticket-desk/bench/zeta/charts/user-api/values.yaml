@@ -1,0 +1,41 @@
+replicaCount: 2
+
+image:
+  repository: example.com/zeta/user
+  tag: latest
+  pullPolicy: IfNotPresent
+
+args:
+  - serve
+
+service:
+  type: ClusterIP
+  port: 50052
+
+healthPort: 8081
+
+serviceAccount:
+  annotations: {}
+
+env:
+  AWS_REGION: us-east-1
+  EVENT_BUS_NAME: ticket-desk
+  LOG_LEVEL: info
+  COMPANY_TZ: Europe/Paris
+  DYNAMO_TABLE_USERS: users
+  DYNAMO_TABLE_TEAMS: teams
+  OIDC_ISSUER: https://idp.example.com
+  OIDC_AUDIENCE: zeta
+  GRPC_ADDR: ":50052"
+
+secretEnv:
+  SERVICE_TOKEN:
+    name: zeta-service
+    key: token
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

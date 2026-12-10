@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package knowledge.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum ArticleStatus {
+  ARTICLE_STATUS_UNSPECIFIED = 0;
+  ARTICLE_STATUS_DRAFT = 1;
+  ARTICLE_STATUS_PUBLISHED = 2;
+  ARTICLE_STATUS_ARCHIVED = 3;
+}
+
+message Article {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  string category = 4;
+  repeated string tags = 5;
+  ArticleStatus status = 6;
+  string author_id = 7;
+  int32 helpful = 8;
+  int32 unhelpful = 9;
+  int32 linked_tickets = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message CreateArticleRequest {
+  string title = 1;
+  string body = 2;
+  string category = 3;
+  repeated string tags = 4;
+}
+
+message UpdateArticleRequest {
+  string article_id = 1;
+  string title = 2;
+  string body = 3;
+  string category = 4;
+  repeated string tags = 5;
+}
+
+message ArticleIdRequest {
+  string article_id = 1;
+}
+
+message ListArticlesRequest {
+  string category = 1;
+  ArticleStatus status = 2;
+  string tag = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListArticlesResponse {
+  repeated Article articles = 1;
+  string next_page_token = 2;
+}
+
+message SearchArticlesRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message SuggestArticlesRequest {
+  string title = 1;
+  string category = 2;
+}
+
+message SuggestArticlesResponse {
+  repeated Article articles = 1;
+}
+
+message RateArticleRequest {
+  string article_id = 1;
+  bool helpful = 2;
+}
+
+message ListArticleTicketsRequest {
+  string article_id = 1;
+}
+
+message ListArticleTicketsResponse {
+  repeated string ticket_ids = 1;
+}
+
+service KnowledgeService {
+  rpc CreateArticle(CreateArticleRequest) returns (Article);
+  rpc UpdateArticle(UpdateArticleRequest) returns (Article);
+  rpc PublishArticle(ArticleIdRequest) returns (Article);
+  rpc ArchiveArticle(ArticleIdRequest) returns (Article);
+  rpc GetArticle(ArticleIdRequest) returns (Article);
+  rpc ListArticles(ListArticlesRequest) returns (ListArticlesResponse);
+  rpc SearchArticles(SearchArticlesRequest) returns (ListArticlesResponse);
+  rpc SuggestArticles(SuggestArticlesRequest) returns (SuggestArticlesResponse);
+  rpc RateArticle(RateArticleRequest) returns (Article);
+  rpc ListArticleTickets(ListArticleTicketsRequest) returns (ListArticleTicketsResponse);
+}

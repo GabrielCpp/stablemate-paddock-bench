@@ -1,0 +1,360 @@
+name: zeta
+
+x-service: &service
+  build:
+    context: .
+  restart: unless-stopped
+  depends_on:
+    setup:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "app", "health"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
+
+x-aws-env: &aws-env
+  AWS_ENDPOINT_URL: http://floci:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+x-backend-env: &backend-env
+  <<: *aws-env
+  S3_BUCKET_ATTACHMENTS: attachments
+  S3_PUBLIC_ENDPOINT: http://localhost:4566
+  EVENT_BUS_NAME: ticket-desk
+  QUEUE_URL_NOTIFICATIONS: http://floci:4566/000000000000/zeta-notifications
+  QUEUE_URL_NOTIFICATIONS_TAP: http://floci:4566/000000000000/zeta-notifications-tap
+  QUEUE_URL_SLA: http://floci:4566/000000000000/zeta-sla
+  QUEUE_URL_SLA_ESCALATE: http://floci:4566/000000000000/zeta-sla-escalate
+  QUEUE_URL_KNOWLEDGE: http://floci:4566/000000000000/zeta-knowledge
+  QUEUE_URL_ATTACHMENT: http://floci:4566/000000000000/zeta-attachment
+  QUEUE_URL_AUDIT: http://floci:4566/000000000000/zeta-audit
+  OIDC_ISSUER: http://oidc-mock:9000
+  OIDC_AUDIENCE: zeta
+  SERVICE_TOKEN: fake-service-token-from-compose-0003
+  COMPANY_TZ: Europe/Paris
+  LOG_LEVEL: info
+
+  TICKET_API_ADDR: ticket-api:50051
+  USER_API_ADDR: user-api:50052
+  NOTIFICATIONS_API_ADDR: notifications-api:50053
+  ASSET_API_ADDR: asset-api:50054
+  SLA_API_ADDR: sla-api:50055
+  KNOWLEDGE_API_ADDR: knowledge-api:50056
+  ATTACHMENT_API_ADDR: attachment-api:50057
+  AUDIT_API_ADDR: audit-api:50058
+  REPORTING_API_ADDR: reporting-api:50059
+  MOBILE_GATEWAY_API_ADDR: mobile-gateway-api:50060
+
+services:
+  floci:
+    image: floci/floci:2.3.0
+    ports:
+      - "4566:4566"
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: memory
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  oidc-mock:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: oidc-mock
+    depends_on: {}
+    command: ["serve"]
+    environment:
+      OIDC_MOCK_ISSUER: http://oidc-mock:9000
+      OIDC_MOCK_AUDIENCE: zeta
+    ports:
+      - "9000:9000"
+
+  messaging-stub:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: messaging-stub
+    depends_on: {}
+    command: ["serve"]
+    environment:
+      MESSAGING_API_TOKEN: fake-token-from-compose-0002
+    ports:
+      - "9100:9100"
+
+  push-stub:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: push-stub
+    depends_on: {}
+    command: ["serve"]
+    environment:
+      PUSH_API_KEY: fake-key-from-compose-0004
+    ports:
+      - "9200:9200"
+
+  setup:
+    build:
+      context: .
+      args:
+        CMD: zeta
+    command: ["setup"]
+    restart: "no"
+    depends_on:
+      floci:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+
+  ticket-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: ticket
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50051:50051"
+
+  user-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: user
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50052:50052"
+
+  notifications-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: notifications
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50053:50053"
+
+  asset-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: asset
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50054:50054"
+
+  sla-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: sla
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50055:50055"
+
+  knowledge-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: knowledge
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50056:50056"
+
+  attachment-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: attachment
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50057:50057"
+
+  audit-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: audit
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50058:50058"
+
+  reporting-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: reporting
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "50059:50059"
+
+  mobile-gateway-api:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: mobile-gateway
+    command: ["serve"]
+    environment:
+      <<: *backend-env
+    ports:
+      - "8060:8060"
+
+  ticket-autoclose:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: ticket
+    command: ["handle", "autoclose"]
+    environment:
+      <<: *backend-env
+      TICKET_AUTOCLOSE_AFTER: 72h
+      TICKET_AUTOCLOSE_INTERVAL: 1m
+
+  dynamostream-tickets:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: dynamostream
+    command: ["handle", "tickets"]
+    environment:
+      <<: *backend-env
+
+  dynamostream-users:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: dynamostream
+    command: ["handle", "users"]
+    environment:
+      <<: *backend-env
+
+  dynamostream-assets:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: dynamostream
+    command: ["handle", "assets"]
+    environment:
+      <<: *backend-env
+
+  notifications-dispatch:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: notifications
+    command: ["handle", "dispatch"]
+    environment:
+      <<: *backend-env
+      MESSAGING_API_URL: http://messaging-stub:9100
+      MESSAGING_API_TOKEN: fake-token-from-compose-0002
+      PUSH_API_URL: http://push-stub:9200
+      PUSH_API_KEY: fake-key-from-compose-0004
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      messaging-stub:
+        condition: service_healthy
+      push-stub:
+        condition: service_healthy
+
+  sla-clock:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: sla
+    command: ["handle", "clock"]
+    environment:
+      <<: *backend-env
+
+  sla-escalate:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: sla
+    command: ["handle", "escalate"]
+    environment:
+      <<: *backend-env
+
+  knowledge-links:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: knowledge
+    command: ["handle", "links"]
+    environment:
+      <<: *backend-env
+
+  attachment-scan:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: attachment
+    command: ["handle", "scan"]
+    environment:
+      <<: *backend-env
+
+  audit-ingest:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: audit
+    command: ["handle", "ingest"]
+    environment:
+      <<: *backend-env
+
+  reporting-scheduler:
+    <<: *service
+    build:
+      context: .
+      args:
+        CMD: reporting
+    command: ["handle", "scheduler"]
+    environment:
+      <<: *backend-env

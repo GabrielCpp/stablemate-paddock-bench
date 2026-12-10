@@ -1,0 +1,9 @@
+build:
+  context: {{ repo }}/web
+environment:
+  API_URL: http://{{ service('api') }}:8080
+  AUTH0_DOMAIN: {{ service('zeroauthy') }}.localhost:18443
+  AUTH0_CLIENT_ID: event-viewer-web
+  AUTH0_AUDIENCE: event-viewer-api
+  LD_CLIENT_ID: env-local
+  PORT: "8080"

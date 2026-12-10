@@ -1,0 +1,31 @@
+template: testify
+dir: "{{.InterfaceDir}}/mocks"
+structname: "Mock{{.InterfaceName}}"
+pkgname: mocks
+filename: "{{.InterfaceName | snakecase}}.go"
+template-data:
+  unroll-variadic: true
+packages:
+  example.com/expense-split/api/internal/core/services/group:
+    interfaces:
+      Repository: {}
+  example.com/expense-split/api/internal/core/services/member:
+    interfaces:
+      Repository: {}
+      GroupRepository: {}
+  example.com/expense-split/api/internal/core/services/expense:
+    interfaces:
+      Repository: {}
+      GroupRepository: {}
+      MembershipChecker: {}
+  example.com/expense-split/api/internal/core/services/settlement:
+    interfaces:
+      GroupRepository: {}
+      MemberRepository: {}
+      ExpenseRepository: {}
+  example.com/expense-split/api/internal/app/controllers:
+    interfaces:
+      GroupsService: {}
+      MembersService: {}
+      ExpensesService: {}
+      SettlementService: {}

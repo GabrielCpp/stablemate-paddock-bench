@@ -1,0 +1,23 @@
+appId: com.example.kappa
+---
+- launchApp:
+    stopApp: false
+- tapOn: "Tickets.Tab 2 of 5"
+- tapOn: "New ticket"
+- tapOn: "Title.*"
+- inputText: ${TITLE}
+- tapOn: "Description.*"
+- inputText: "Paper jams on every second page."
+- scrollUntilVisible:
+    element:
+      text: "Open ticket"
+    direction: DOWN
+- tapOn: "Open ticket"
+- extendedWaitUntil:
+    visible: "Comments"
+    timeout: 60000
+- tapOn: "Back"
+- tapOn: "Home.Tab 1 of 5"
+- extendedWaitUntil:
+    visible: "Hello, Dana Customer"
+    timeout: 30000

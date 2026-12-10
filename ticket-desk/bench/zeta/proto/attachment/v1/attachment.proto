@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package attachment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum ScanStatus {
+  SCAN_STATUS_UNSPECIFIED = 0;
+  SCAN_STATUS_PENDING = 1;
+  SCAN_STATUS_CLEAN = 2;
+  SCAN_STATUS_BLOCKED = 3;
+}
+
+message Attachment {
+  string id = 1;
+  string owner_kind = 2;
+  string owner_id = 3;
+  string file_name = 4;
+  string content_type = 5;
+  int64 size = 6;
+  string s3_key = 7;
+  ScanStatus scan_status = 8;
+  string uploader_id = 9;
+  bool uploaded = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message StartUploadRequest {
+  string owner_kind = 1;
+  string owner_id = 2;
+  string file_name = 3;
+  string content_type = 4;
+  int64 size = 5;
+}
+
+message StartUploadResponse {
+  Attachment attachment = 1;
+  string upload_url = 2;
+}
+
+message CompleteUploadRequest {
+  string attachment_id = 1;
+}
+
+message GetDownloadUrlRequest {
+  string attachment_id = 1;
+}
+
+message GetDownloadUrlResponse {
+  string url = 1;
+  Attachment attachment = 2;
+}
+
+message ListAttachmentsRequest {
+  string owner_kind = 1;
+  string owner_id = 2;
+  repeated string ids = 3;
+}
+
+message ListAttachmentsResponse {
+  repeated Attachment attachments = 1;
+}
+
+message DeleteAttachmentRequest {
+  string attachment_id = 1;
+}
+
+message DeleteAttachmentResponse {}
+
+service AttachmentService {
+  rpc StartUpload(StartUploadRequest) returns (StartUploadResponse);
+  rpc CompleteUpload(CompleteUploadRequest) returns (Attachment);
+  rpc GetDownloadUrl(GetDownloadUrlRequest) returns (GetDownloadUrlResponse);
+  rpc ListAttachments(ListAttachmentsRequest) returns (ListAttachmentsResponse);
+  rpc DeleteAttachment(DeleteAttachmentRequest) returns (DeleteAttachmentResponse);
+}

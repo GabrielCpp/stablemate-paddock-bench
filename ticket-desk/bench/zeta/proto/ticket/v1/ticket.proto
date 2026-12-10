@@ -1,0 +1,265 @@
+syntax = "proto3";
+
+package ticket.v1;
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+enum TicketStatus {
+  TICKET_STATUS_UNSPECIFIED = 0;
+  TICKET_STATUS_OPEN = 1;
+  TICKET_STATUS_TRIAGED = 2;
+  TICKET_STATUS_IN_PROGRESS = 3;
+  TICKET_STATUS_PENDING_CUSTOMER = 4;
+  TICKET_STATUS_RESOLVED = 5;
+  TICKET_STATUS_CLOSED = 6;
+  TICKET_STATUS_CANCELLED = 7;
+}
+
+enum TicketCategory {
+  TICKET_CATEGORY_UNSPECIFIED = 0;
+  TICKET_CATEGORY_HARDWARE = 1;
+  TICKET_CATEGORY_SOFTWARE = 2;
+  TICKET_CATEGORY_ACCESS = 3;
+  TICKET_CATEGORY_NETWORK = 4;
+  TICKET_CATEGORY_OTHER = 5;
+}
+
+enum TicketPriority {
+  TICKET_PRIORITY_UNSPECIFIED = 0;
+  TICKET_PRIORITY_LOW = 1;
+  TICKET_PRIORITY_NORMAL = 2;
+  TICKET_PRIORITY_HIGH = 3;
+  TICKET_PRIORITY_CRITICAL = 4;
+}
+
+enum TicketSort {
+  TICKET_SORT_UNSPECIFIED = 0;
+  TICKET_SORT_CREATED = 1;
+  TICKET_SORT_UPDATED = 2;
+  TICKET_SORT_PRIORITY = 3;
+  TICKET_SORT_SLA_DUE = 4;
+}
+
+message SlaState {
+  google.protobuf.Timestamp response_due = 1;
+  google.protobuf.Timestamp resolution_due = 2;
+  bool response_breached = 3;
+  bool resolution_breached = 4;
+  bool paused = 5;
+}
+
+message Ticket {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  TicketCategory category = 4;
+  TicketPriority priority = 5;
+  TicketStatus status = 6;
+  string customer_id = 7;
+  string assignee_id = 8;
+  string team_id = 9;
+  repeated string tags = 10;
+  repeated string watcher_ids = 11;
+  repeated string asset_ids = 12;
+  repeated string article_ids = 13;
+  repeated string attachment_ids = 14;
+  SlaState sla = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+message Party {
+  string sub = 1;
+  string name = 2;
+}
+
+message Comment {
+  string id = 1;
+  string ticket_id = 2;
+  string author_id = 3;
+  string body = 4;
+  bool internal = 5;
+  repeated string attachment_ids = 6;
+  repeated string mentions = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message HistoryEntry {
+  string id = 1;
+  string ticket_id = 2;
+  string field = 3;
+  string from = 4;
+  string to = 5;
+  string actor_id = 6;
+  google.protobuf.Timestamp at = 7;
+}
+
+message CreateTicketRequest {
+  string title = 1;
+  string description = 2;
+  TicketCategory category = 3;
+  TicketPriority priority = 4;
+  string on_behalf_of = 5;
+  repeated string asset_ids = 6;
+  repeated string attachment_ids = 7;
+  repeated string tags = 8;
+}
+
+message GetTicketRequest {
+  string ticket_id = 1;
+}
+
+message GetTicketResponse {
+  Ticket ticket = 1;
+  Party customer = 2;
+  Party assignee = 3;
+  repeated Party watchers = 4;
+}
+
+message ListTicketsRequest {
+  repeated TicketStatus statuses = 1;
+  TicketCategory category = 2;
+  TicketPriority priority = 3;
+  string assignee_id = 4;
+  string team_id = 5;
+  string tag = 6;
+  string customer_id = 7;
+  google.protobuf.Timestamp created_after = 8;
+  google.protobuf.Timestamp created_before = 9;
+  TicketSort sort = 10;
+  bool descending = 11;
+  int32 page_size = 12;
+  string page_token = 13;
+}
+
+message ListTicketsResponse {
+  repeated Ticket tickets = 1;
+  string next_page_token = 2;
+  int32 total = 3;
+}
+
+message ListMyTicketsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message SearchTicketsRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message UpdateTicketRequest {
+  string ticket_id = 1;
+  string title = 2;
+  string description = 3;
+  TicketCategory category = 4;
+  TicketPriority priority = 5;
+  repeated string tags = 6;
+  google.protobuf.FieldMask update_mask = 7;
+}
+
+message AssignTicketRequest {
+  string ticket_id = 1;
+  string assignee_id = 2;
+  string team_id = 3;
+}
+
+message TransitionTicketRequest {
+  string ticket_id = 1;
+  TicketStatus to_status = 2;
+  string comment = 3;
+}
+
+message ReopenTicketRequest {
+  string ticket_id = 1;
+}
+
+message CancelTicketRequest {
+  string ticket_id = 1;
+  string reason = 2;
+}
+
+message AddCommentRequest {
+  string ticket_id = 1;
+  string body = 2;
+  bool internal = 3;
+  repeated string attachment_ids = 4;
+}
+
+message ListCommentsRequest {
+  string ticket_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListCommentsResponse {
+  repeated Comment comments = 1;
+  string next_page_token = 2;
+}
+
+message ListHistoryRequest {
+  string ticket_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListHistoryResponse {
+  repeated HistoryEntry entries = 1;
+  string next_page_token = 2;
+}
+
+message WatcherRequest {
+  string ticket_id = 1;
+  string user_id = 2;
+}
+
+message LinkAssetRequest {
+  string ticket_id = 1;
+  string asset_id = 2;
+}
+
+message LinkArticleRequest {
+  string ticket_id = 1;
+  string article_id = 2;
+}
+
+message GetQueueSummaryRequest {}
+
+message QueueSummary {
+  int32 total = 1;
+  map<string, int32> by_status = 2;
+  map<string, int32> by_category = 3;
+  map<string, int32> by_priority = 4;
+  map<string, int32> by_team = 5;
+  int64 oldest_open_age_seconds = 6;
+}
+
+message SyncSlaRequest {
+  string ticket_id = 1;
+  SlaState sla = 2;
+}
+
+service TicketService {
+  rpc CreateTicket(CreateTicketRequest) returns (Ticket);
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  rpc ListMyTickets(ListMyTicketsRequest) returns (ListTicketsResponse);
+  rpc SearchTickets(SearchTicketsRequest) returns (ListTicketsResponse);
+  rpc UpdateTicket(UpdateTicketRequest) returns (Ticket);
+  rpc AssignTicket(AssignTicketRequest) returns (Ticket);
+  rpc TransitionTicket(TransitionTicketRequest) returns (Ticket);
+  rpc ReopenTicket(ReopenTicketRequest) returns (Ticket);
+  rpc CancelTicket(CancelTicketRequest) returns (Ticket);
+  rpc AddComment(AddCommentRequest) returns (Comment);
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  rpc ListHistory(ListHistoryRequest) returns (ListHistoryResponse);
+  rpc AddWatcher(WatcherRequest) returns (Ticket);
+  rpc RemoveWatcher(WatcherRequest) returns (Ticket);
+  rpc LinkAsset(LinkAssetRequest) returns (Ticket);
+  rpc UnlinkAsset(LinkAssetRequest) returns (Ticket);
+  rpc LinkArticle(LinkArticleRequest) returns (Ticket);
+  rpc GetQueueSummary(GetQueueSummaryRequest) returns (QueueSummary);
+  rpc SyncSla(SyncSlaRequest) returns (Ticket);
+}

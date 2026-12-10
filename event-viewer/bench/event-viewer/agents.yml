@@ -1,0 +1,8 @@
+repo:
+  name: event-viewer
+  base_branch: main
+  id_prefix: EV
+
+book:
+  product: event-viewer
+  home: repo

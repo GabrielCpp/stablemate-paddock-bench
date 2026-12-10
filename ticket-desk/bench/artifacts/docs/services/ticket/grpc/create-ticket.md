@@ -1,0 +1,103 @@
+---
+type: rpc
+slug: create-ticket
+title: CreateTicket
+---
+# CreateTicket
+
+A signed-in person opens a support ticket and gets the stored ticket back. A customer opens it for themselves and may only pick a low or normal priority. An agent may open it on behalf of a customer, and a critical ticket an agent opens for a customer goes straight to work under that agent. The new ticket's id is `TD-` followed by the next number of the ticket counter. See [ticket lifecycle](../concepts/ticket-lifecycle.md) and [who may do what](../concepts/access.md).
+
+- server: [ticket](ticket.md)
+- name: ticket.v1.TicketService/CreateTicket
+- streaming: unary
+- request:
+  - field: `title` (string, required, trimmed, 1 to 200 characters after trimming), `description` (string, at most 8000 characters), `category` (TicketCategory, required), `priority` (TicketPriority, normal when unspecified), `on_behalf_of` (the customer's sub, agents only), `asset_ids` (each must exist in the asset service), `attachment_ids`, `tags`
+  - notes: the caller's token rides as `authorization: Bearer <token>` metadata
+- response:
+  - field: the stored `Ticket`: `id`, `title`, `description`, `category`, `priority`, `status`, `customerId`, `assigneeId`, `teamId`, `tags`, `assetIds`, `attachmentIds`, `sla`, `createdAt`, `updatedAt`
+- status: OK when a customer opens a ticket, which starts open, belongs to the caller and gets a `TD-<n>` id
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="QA printer jams")
+- arrange: body(field="category", value="TICKET_CATEGORY_HARDWARE")
+- verify: json_path(path="$.status", equals="TICKET_STATUS_OPEN")
+- verify: json_path(path="$.customerId", equals="casey")
+- verify: json_path(path="$.id", matches="^TD-[0-9]+$")
+- status: OK with priority normal when the request leaves the priority unspecified
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="QA no priority given")
+- arrange: body(field="category", value="TICKET_CATEGORY_SOFTWARE")
+- verify: json_path(path="$.priority", equals="TICKET_PRIORITY_NORMAL")
+- status: OK with the title stored trimmed of its surrounding spaces
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="   Spaced title   ")
+- arrange: body(field="category", value="TICKET_CATEGORY_SOFTWARE")
+- verify: json_path(path="$.title", equals="Spaced title")
+- status: OK when the title is exactly 200 characters long
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789")
+- arrange: body(field="category", value="TICKET_CATEGORY_SOFTWARE")
+- verify: json_path(path="$.title", matches="^(0123456789){20}$")
+- status: INVALID_ARGUMENT when the title is 201 characters long
+- fixture: none, because the request is refused before anything is stored
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890")
+- arrange: body(field="category", value="TICKET_CATEGORY_SOFTWARE")
+- verify: grpc_status(code="INVALID_ARGUMENT")
+- status: OK with priority low when a customer picks low
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="QA low priority")
+- arrange: body(field="category", value="TICKET_CATEGORY_OTHER")
+- arrange: body(field="priority", value="TICKET_PRIORITY_LOW")
+- verify: json_path(path="$.priority", equals="TICKET_PRIORITY_LOW")
+- status: PERMISSION_DENIED when a customer picks priority high
+- fixture: none, because the request is refused before anything is stored
+- arrange: header(name="authorization", value="Bearer $CASEY_TOKEN")
+- arrange: body(field="title", value="QA high priority")
+- arrange: body(field="category", value="TICKET_CATEGORY_OTHER")
+- arrange: body(field="priority", value="TICKET_PRIORITY_HIGH")
+- verify: grpc_status(code="PERMISSION_DENIED")
+- status: OK in progress and assigned to the agent when an agent opens a critical ticket on behalf of a customer
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $ALEX_TOKEN")
+- arrange: body(field="title", value="QA critical outage for Casey")
+- arrange: body(field="category", value="TICKET_CATEGORY_NETWORK")
+- arrange: body(field="priority", value="TICKET_PRIORITY_CRITICAL")
+- arrange: body(field="on_behalf_of", value="casey")
+- verify: json_path(path="$.status", equals="TICKET_STATUS_IN_PROGRESS")
+- verify: json_path(path="$.assigneeId", equals="alex")
+- verify: json_path(path="$.teamId", equals="workplace")
+- verify: json_path(path="$.customerId", matches="^casey$")
+- status: OK and still open when an agent opens a high ticket on behalf of a customer
+- fixture: none, because the claim opens its own ticket
+- arrange: header(name="authorization", value="Bearer $ALEX_TOKEN")
+- arrange: body(field="title", value="QA high issue for Casey")
+- arrange: body(field="category", value="TICKET_CATEGORY_NETWORK")
+- arrange: body(field="priority", value="TICKET_PRIORITY_HIGH")
+- arrange: body(field="on_behalf_of", value="casey")
+- verify: json_path(path="$.status", matches="^TICKET_STATUS_OPEN$")
+- status: NOT_FOUND when an agent opens a ticket on behalf of a person the user service does not know
+- fixture: none, because the request is refused before anything is stored
+- arrange: header(name="authorization", value="Bearer $ALEX_TOKEN")
+- arrange: body(field="title", value="QA ticket for nobody")
+- arrange: body(field="category", value="TICKET_CATEGORY_HARDWARE")
+- arrange: body(field="on_behalf_of", value="nobody-qa")
+- verify: grpc_status(code="NOT_FOUND")
+- status: UNAUTHENTICATED when the call carries no bearer token
+- fixture: none, because the request is refused before anything is read
+- arrange: body(field="title", value="QA anonymous")
+- arrange: body(field="category", value="TICKET_CATEGORY_HARDWARE")
+- verify: grpc_status(code="UNAUTHENTICATED")
+- code: repo://zeta/ticket/server/server.go@e394214e73c1
+- code: repo://zeta/ticket/server/convert.go@602218468317
+- code: repo://zeta/ticket/service/service.go@2321e86b165c
+- code: repo://zeta/ticket/domain/ticket.go@18d3759d26bd
+- code: repo://zeta/ticket/domain/transitions.go@4f46bf14a03b
+- code: repo://zeta/ticket/store/store.go@d97d61c760c4
+- code: repo://zeta/ticket/app/container.go@cb2d7d23c068
+- contract: repo://zeta/proto/ticket/v1/ticket.proto
+- detail: [ticket lifecycle](../concepts/ticket-lifecycle.md)

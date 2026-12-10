@@ -1,0 +1,6 @@
+apiVersion: v2
+name: asset-api
+description: Helm chart for zeta asset-api
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

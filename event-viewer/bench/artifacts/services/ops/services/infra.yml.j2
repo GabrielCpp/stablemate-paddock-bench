@@ -1,0 +1,7 @@
+build:
+  context: {{ repo }}/infra
+environment:
+  AWS_ENDPOINT_URL: http://{{ service('floci') }}:4566
+  AWS_REGION: us-east-1
+volumes:
+  - tfstate:/state
