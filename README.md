@@ -26,6 +26,17 @@ Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the t
 | link-shortener | Can genesis, author and coder build a small Go service from a milestone? |
 | ticket-desk | Do the book and coder flows hold up on a multi-repo, multi-stack product? |
 
-## State
+## Running
 
-paddock still reads `gold/<benchmark>/data/` as git repos under `paddock_dir`. It does not read this layout yet. Until it does, these files are the reference copy of each fixture.
+Run paddock from anywhere in this repo. paddock builds each folder of `bench/` into a git repo of one commit, so the same files always give the same commit.
+
+```bash
+paddock list
+paddock run ticket-desk canary
+```
+
+A round runs in `out/running/` and moves to `out/done/` when it finishes. An interrupted round stays in `out/running/` until `paddock resume` finishes it. `out/` is not tracked.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
