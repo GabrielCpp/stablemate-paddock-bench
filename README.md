@@ -1,6 +1,19 @@
 # stablemate-paddock-bench
 
-This repo holds the benchmarks paddock runs against stablemate's workflows. Each fixture is plain files, with no git history inside.
+This repo holds the benchmarks that measure [stablemate](https://github.com/GabrielCpp/stablemate)'s agent workflows. paddock, stablemate's benchmark harness, runs them.
+
+## What it is for
+
+A change to a workflow, a prompt or a model can make agent runs better or worse, and one run on a live project cannot tell which. Each benchmark here fixes the input: a small product with its code, its docs and its planned work. paddock runs one stablemate commit against that input and scores the result. Run two commits on the same benchmark task, and the difference in score comes from the code.
+
+The benchmarks cover what stablemate's workflows do on a real project:
+
+- QA that catches seeded defects,
+- books that describe an app and prove it,
+- review loops that converge,
+- genesis, author and coder building a service from a milestone.
+
+Each fixture is plain files with no git history inside, so you can read what is under test in any file browser. paddock builds the git repos from the files when a round starts.
 
 ## Layout
 
