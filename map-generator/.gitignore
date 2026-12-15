@@ -1,0 +1,12 @@
+# transient generated artifacts (templates, features, renders, rebuilt maps)
+out/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv
+
+.agents/runs/
+.agents/worktrees/
+.agents/operator/

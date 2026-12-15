@@ -1,0 +1,40 @@
+{
+  "monsters": [
+    {"name": "Wolf", "terrains": ["grass", "snow"], "strength": 30},
+    {"name": "Bandit", "terrains": ["grass", "swamp"], "strength": 60},
+    {"name": "Troll", "terrains": ["grass", "swamp", "snow"], "strength": 110},
+    {"name": "Ogre", "terrains": ["grass", "lava"], "strength": 170},
+    {"name": "Bog Lurker", "terrains": ["swamp"], "strength": 40},
+    {"name": "Hydra", "terrains": ["swamp"], "strength": 150},
+    {"name": "Frost Wraith", "terrains": ["snow"], "strength": 80},
+    {"name": "Yeti", "terrains": ["snow"], "strength": 130},
+    {"name": "Ice Dragon", "terrains": ["snow", "lava"], "strength": 240},
+    {"name": "Imp", "terrains": ["lava"], "strength": 50},
+    {"name": "Fire Elemental", "terrains": ["lava"], "strength": 120},
+    {"name": "Magma Drake", "terrains": ["lava"], "strength": 220}
+  ],
+  "loot": [
+    {"name": "Coin Pouch", "terrains": ["grass", "swamp", "snow", "lava"], "value": 20},
+    {"name": "Silver Chalice", "terrains": ["grass", "snow"], "value": 45},
+    {"name": "Gem Cluster", "terrains": ["grass", "swamp", "snow", "lava"], "value": 80},
+    {"name": "Sunken Chest", "terrains": ["swamp"], "value": 60},
+    {"name": "Ancient Idol", "terrains": ["swamp", "lava"], "value": 100},
+    {"name": "Frozen Crown", "terrains": ["snow"], "value": 140},
+    {"name": "Dragon Hoard", "terrains": ["lava", "snow"], "value": 200},
+    {"name": "Ember Relic", "terrains": ["lava"], "value": 70},
+    {"name": "Royal Treasury", "terrains": ["grass", "swamp"], "value": 160}
+  ],
+  "sites": [
+    {"name": "Farm", "terrains": ["grass"], "role": "economy"},
+    {"name": "Mine", "terrains": ["grass", "snow", "lava"], "role": "economy"},
+    {"name": "Fishing Hut", "terrains": ["swamp"], "role": "economy"},
+    {"name": "Hunter Camp", "terrains": ["snow", "swamp"], "role": "economy"},
+    {"name": "Forge", "terrains": ["lava"], "role": "economy"},
+    {"name": "Shrine of Dawn", "terrains": ["grass", "snow"], "role": "shrine"},
+    {"name": "Witch Altar", "terrains": ["swamp"], "role": "shrine"},
+    {"name": "Fire Altar", "terrains": ["lava"], "role": "shrine"},
+    {"name": "Wolf Den", "terrains": ["grass", "snow"], "role": "lair"},
+    {"name": "Bog Nest", "terrains": ["swamp"], "role": "lair"},
+    {"name": "Drake Roost", "terrains": ["lava", "snow"], "role": "lair"}
+  ]
+}
