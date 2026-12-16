@@ -194,6 +194,11 @@ def strip_books(run: Run) -> None:
     _commit(run.repos["artifacts"], "chore: start from the event viewer with no service book")
 
 
+@step(name="install_agents")
+def install_agents_book(run: Run) -> None:
+    sm.install_agents(run)
+
+
 @step(name="write_book")
 def write_book(run: Run) -> None:
     began = time.monotonic()
@@ -244,6 +249,13 @@ task(name="catch-up", config=CLAUDE, lock="event-viewer-stack")
 @step(name="pin_config")
 def pin_config_catch_up(run: Run) -> None:
     sm.pin_config(run)
+
+
+@step(name="install_agents")
+def install_agents_catch_up(run: Run) -> None:
+    """Let farrier install the skills of the app's stack, which its `agents.yml` selects."""
+    sm.install_agents(run)
+    _commit(run.repo, "chore: install the agents layer")
 
 
 @step(name="stamp_books")

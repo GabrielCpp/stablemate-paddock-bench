@@ -21,4 +21,4 @@ event-viewer asks whether a service book proves the outside services an app depe
 
 ## Skills
 
-The repository carries the skills of its stack, Go and DynamoDB, in `.claude/skills`. The workflows' own skills, such as the book's format, are read from the home folder. `farrier install --user` puts them there.
+The app's `agents.yml` selects the skills of its stack, Go and DynamoDB. A step has farrier install them into the staged app. The workflows' own skills, such as the book's format, are read from the home folder. `farrier install --user` puts them there.

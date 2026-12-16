@@ -1,3 +1,7 @@
 config_version = 2
 default_cli = "claude"
 artifacts_dir = "artifacts"
+library_dir = "/home/gabriel/Documents/workspace/agent-library"
+
+[user_library.claude]
+packs = ["general", "stablemate"]
