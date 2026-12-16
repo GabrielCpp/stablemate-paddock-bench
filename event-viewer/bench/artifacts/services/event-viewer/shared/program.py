@@ -8,17 +8,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from ostler.book import CommandSurface, Seed
+from ostler.book import CommandSurface, Seed, checkout
 from ostler.book.errors import BookError
-
-REPO = Path(__file__).resolve().parents[2]
 
 
 @functools.cache
 def built(name: str) -> str:
     """The folder holding the program, built once per run from the checkout."""
     folder = tempfile.mkdtemp(prefix=f"{name}-")
-    done = subprocess.run(["go", "build", "-o", os.path.join(folder, name), "."], cwd=REPO / name,
+    done = subprocess.run(["go", "build", "-o", os.path.join(folder, name), "."], cwd=Path(checkout("event-viewer")) / name,
                           capture_output=True, text=True, check=False)
     if done.returncode:
         raise BookError(f"{name} did not build: {done.stderr.strip()}")

@@ -1,0 +1,29 @@
+diff --git a/viewer/message.go b/viewer/message.go
+index eafba97..8ecbe48 100644
+--- a/viewer/message.go
++++ b/viewer/message.go
+@@ -54,16 +54,20 @@ func Process(ctx context.Context, store Writer, body string, now time.Time) bool
+ 		log.Printf("rejected message, left for the dead-letter queue: %v", err)
+ 		return false
+ 	}
+-	err = store.Put(ctx, e, now)
++	return settled(e.ID, store.Put(ctx, e, now))
++}
++
++// settled logs how a store attempt ended and reports whether its message may be deleted.
++func settled(id string, err error) bool {
+ 	switch {
+ 	case err == nil:
+-		log.Printf("stored event %s", e.ID)
++		log.Printf("stored event %s", id)
+ 		return true
+ 	case errors.Is(err, ErrDuplicate):
+-		log.Printf("event %s already stored", e.ID)
++		log.Printf("event %s already stored", id)
+ 		return true
+ 	default:
+-		log.Printf("store event %s: %v", e.ID, err)
++		log.Printf("store event %s: %v", id, err)
+ 		return false
+ 	}
+ }

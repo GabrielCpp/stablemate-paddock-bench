@@ -1,2 +1,3 @@
 config_version = 2
 default_cli = "claude"
+artifacts_dir = "artifacts"

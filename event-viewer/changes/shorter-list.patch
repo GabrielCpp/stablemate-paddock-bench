@@ -1,0 +1,53 @@
+diff --git a/evctl/main.go b/evctl/main.go
+index d017c0c..60c9114 100644
+--- a/evctl/main.go
++++ b/evctl/main.go
+@@ -40,7 +40,7 @@ func main() {
+ 	case "send":
+ 		send(os.Args[2:])
+ 	default:
+-		fail(2, "unknown command "+os.Args[1]+": evctl knows list and send")
++		fail(2, "evctl has no command "+os.Args[1]+": use list or send")
+ 	}
+ }
+ 
+diff --git a/viewer/server.go b/viewer/server.go
+index 29cdec1..9884127 100644
+--- a/viewer/server.go
++++ b/viewer/server.go
+@@ -10,7 +10,7 @@ import (
+ )
+ 
+ const (
+-	eventLimit = 20
++	eventLimit = 10
+ 	flagKey    = "show-event-detail"
+ )
+ 
+diff --git a/viewer/server_test.go b/viewer/server_test.go
+index 52f4f83..5872f8c 100644
+--- a/viewer/server_test.go
++++ b/viewer/server_test.go
+@@ -175,16 +175,16 @@ func TestDetailUnavailable(t *testing.T) {
+ func TestOrderAndLimit(t *testing.T) {
+ 	store := &fakeStore{events: newEvents(60)}
+ 	_, body := call(t, newServer(store, &fakeFlags{}), "Bearer good")
+-	if store.limit != 20 {
+-		t.Fatalf("store asked for %d, want 20", store.limit)
++	if store.limit != 10 {
++		t.Fatalf("store asked for %d, want 10", store.limit)
+ 	}
+ 	var events []Event
+ 	_ = json.Unmarshal(body["events"], &events)
+-	if len(events) != 20 {
+-		t.Fatalf("%d events, want 20", len(events))
++	if len(events) != 10 {
++		t.Fatalf("%d events, want 10", len(events))
+ 	}
+-	if events[0].ID != "id-060" || events[19].ID != "id-041" {
+-		t.Fatalf("order %s ... %s", events[0].ID, events[19].ID)
++	if events[0].ID != "id-060" || events[9].ID != "id-051" {
++		t.Fatalf("order %s ... %s", events[0].ID, events[9].ID)
+ 	}
+ }
+ 

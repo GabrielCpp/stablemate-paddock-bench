@@ -11,5 +11,5 @@ class OrderPlacedEvent(Event):
 
     name = "OrderPlaced"
     source = COMPANY_BUS.source
-    owner = "the orders service, which has no book under this root, or a person with evctl, whose book is services.evctl"
+    owner = "the orders service, which has no book under this root, or a person with evctl, whose book is services.event-viewer.evctl"
     detail = Object("OrderPlacedDetail", orderId=Field(Id(Order, of=Str(), strangers="the orders service chooses it"), does="the order's id"))

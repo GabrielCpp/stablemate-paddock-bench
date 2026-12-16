@@ -1,5 +1,5 @@
 build:
-  context: {{ repo }}/viewer
+  context: {{ repos["event-viewer"] }}/viewer
 command: [serve]
 environment:
   AWS_ENDPOINT_URL: http://{{ service('floci') }}:4566

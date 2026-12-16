@@ -1,0 +1,43 @@
+diff --git a/evctl/main.go b/evctl/main.go
+index 60c9114..bccb4f9 100644
+--- a/evctl/main.go
++++ b/evctl/main.go
+@@ -32,7 +32,7 @@ type event struct {
+ 
+ func main() {
+ 	if len(os.Args) < 2 {
+-		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID")
++		fail(2, "usage: evctl list [--type TYPE] [--source SOURCE] | evctl send --order ID")
+ 	}
+ 	switch os.Args[1] {
+ 	case "list":
+@@ -48,8 +48,9 @@ func list(args []string) {
+ 	flags := flag.NewFlagSet("list", flag.ContinueOnError)
+ 	flags.SetOutput(io.Discard)
+ 	only := flags.String("type", "", "print only the events of this type")
++	from := flags.String("source", "", "print only the events of this source")
+ 	if err := flags.Parse(args); err != nil {
+-		fail(2, "usage: evctl list [--type TYPE]")
++		fail(2, "usage: evctl list [--type TYPE] [--source SOURCE]")
+ 	}
+ 	base := strings.TrimRight(os.Getenv("EVCTL_API_URL"), "/")
+ 	if base == "" {
+@@ -77,7 +78,7 @@ func list(args []string) {
+ 		fail(1, "the events API answered something that is not a list of events: "+err.Error())
+ 	}
+ 	for _, e := range listing.Events {
+-		if *only != "" && e.Type != *only {
++		if (*only != "" && e.Type != *only) || (*from != "" && e.Source != *from) {
+ 			continue
+ 		}
+ 		fmt.Printf("%s %s %s\n", e.ID, e.Type, e.Source)
+@@ -94,6 +95,9 @@ func send(args []string) {
+ 	if err != nil || !given {
+ 		fail(2, "usage: evctl send --order ID")
+ 	}
++	if strings.TrimSpace(*order) == "" {
++		fail(2, "the order id is blank")
++	}
+ 	bus := os.Getenv("EVCTL_BUS")
+ 	if bus == "" {
+ 		bus = defaultBus

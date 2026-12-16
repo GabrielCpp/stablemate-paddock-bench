@@ -1,5 +1,5 @@
 build:
-  context: {{ repo }}/web
+  context: {{ repos["event-viewer"] }}/web
 environment:
   VIEWER_URL: http://{{ service('viewer') }}:8080
   AUTH0_DOMAIN: {{ service('zeroauthy') }}.localhost:18443

@@ -5,5 +5,4 @@ repo:
 
 book:
   product: event-viewer
-  home: repo
   services: [viewer, web, evctl, infra]

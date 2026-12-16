@@ -34,4 +34,4 @@ def take(state: Any, ident: str, view: View) -> Transaction:
     return Transaction(Create(state.lines, Line(ident, view["type"], view["source"], detail)))
 
 
-STORED = Foreign(EventRecord, owner="services.viewer", reads=("type", "source", "detail"), takes=take)
+STORED = Foreign(EventRecord, owner="services.event-viewer.viewer", reads=("type", "source", "detail"), takes=take)
