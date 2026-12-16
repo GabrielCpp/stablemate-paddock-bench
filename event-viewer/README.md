@@ -17,4 +17,8 @@ event-viewer asks whether a service book proves the outside services an app depe
 
 - `gold` plays the four committed books on the local stack and scores what each dependency line proves. It is the baseline, and the check that the stack still comes up.
 - `book-viewer` deletes the books, has the okf-book workflow write the viewer's book from the code, then plays it. Its headline lists each dependency the written book proves next to the gold book.
-- `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs the okf-book catch-up after each. A shorter list must reach the viewer's book and evctl's, a refactor must rewrite no book, and a new flag must reach evctl's book alone. Its headline says whether each run did that, and what it cost.
+- `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs the okf-book catch-up after each. A shorter list must reach the viewer's book and evctl's, a refactor must rewrite no book, and a new flag must reach evctl's book alone. Its headline says whether each run did that, and what it cost. Its last step keeps the round in `out/running/` with the headline in `verdict.json`. Put an empty file named `ACCEPTED` in the round's folder and run `paddock resume event-viewer catch-up` to finish it.
+
+## Skills
+
+The repository carries the skills of its stack, Go and DynamoDB, in `.claude/skills`. The workflows' own skills, such as the book's format, are read from the home folder. `farrier install --user` puts them there.

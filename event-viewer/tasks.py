@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 from paddock import Run, Score, score, step, task
+from paddock.errors import RoundInterrupted
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
 
@@ -193,11 +194,6 @@ def strip_books(run: Run) -> None:
     _commit(run.repos["artifacts"], "chore: start from the event viewer with no service book")
 
 
-@step(name="install_agents")
-def install_agents_book(run: Run) -> None:
-    sm.install_agents(run)
-
-
 @step(name="write_book")
 def write_book(run: Run) -> None:
     began = time.monotonic()
@@ -250,16 +246,10 @@ def pin_config_catch_up(run: Run) -> None:
     sm.pin_config(run)
 
 
-@step(name="install_agents")
-def install_agents_catch_up(run: Run) -> None:
-    sm.install_agents(run)
-    _commit(run.repo, "chore: install the agents layer")
-    _install_boto3(run)
-
-
 @step(name="stamp_books")
 def stamp_books(run: Run) -> None:
     """Stamp every claim of the committed books at the staged code, as books someone has already read."""
+    _install_boto3(run)
     for module in GOLD:
         for verb, extra in (("stamp", ("--audited",)), ("verified", ())):
             run.cli(*_ostler(run), "book", verb, module, "--app", str(run.repo), *extra, cwd=run.repo, env=_env(run),
@@ -326,8 +316,21 @@ def play_caught_up(run: Run) -> None:
     _play(run, tuple(GOLD))
 
 
+@step(name="accept")
+def accept(run: Run) -> None:
+    """Keep the round in `out/running` until its owner puts a file named ACCEPTED in it and resumes the round."""
+    verdict = _catch_up_verdict(run)
+    run.write_json(run.workspace / "verdict.json", verdict.as_json())
+    if not (run.workspace / "ACCEPTED").exists():
+        raise RoundInterrupted(f"waits for {run.workspace / 'ACCEPTED'}: {verdict.headline}")
+
+
 @score()
 def catch_up_score(run: Run) -> Score:
+    return _catch_up_verdict(run)
+
+
+def _catch_up_verdict(run: Run) -> Score:
     parts: list[str] = []
     detail: list[str] = []
     data: dict[str, object] = {}

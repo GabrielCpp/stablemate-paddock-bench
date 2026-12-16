@@ -9,7 +9,8 @@ agents:
   copilot: false
 
 skills:
-  - ostler/*
+  - stacks/go/*
+  - tools/dynamodb
 
 book:
   product: event-viewer
