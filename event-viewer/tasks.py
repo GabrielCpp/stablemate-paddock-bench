@@ -55,7 +55,7 @@ CHANGES = {
     },
 }
 
-MARKS = ("STAMPS", "VERIFIED", "FORMAT")
+MARKS = ("STAMPS", "VERIFIED")
 
 WHO = ("-c", "user.name=bench", "-c", "user.email=bench@example.com")
 
@@ -65,6 +65,7 @@ CLAUDE = {
     "default_cli": "claude",
     "profiles": {
         "claude": {
+            "cli": "claude",
             "powers": {
                 "high": {"model": "claude-opus-5-5", "effort": "high"},
                 "max": {"model": "claude-opus-5-5", "effort": "high"},
@@ -205,8 +206,8 @@ def write_book(run: Run) -> None:
         "workhorse-okf-book", "run", "python_book",
         "--run-id", run.name.run_id(str(run.inputs["service"])),
         "--profile", "claude", "--runs-dir", str(run.artifacts / "runs"), "--config", str(sm.effective(run)),
-        "--params", json.dumps({"service": run.inputs["service"], "kind": run.inputs["kind"],
-                                "source_folder": run.inputs["source_folder"], "repo_dir": str(run.repo)}),
+        "--service", str(run.inputs["service"]), "--kind", str(run.inputs["kind"]),
+        "--source-folder", str(run.inputs["source_folder"]), "--repo-dir", str(run.repo),
         cwd=run.repo,
         env=_env(run),
     )
@@ -259,10 +260,7 @@ def install_agents_catch_up(run: Run) -> None:
 @step(name="stamp_books")
 def stamp_books(run: Run) -> None:
     """Stamp every claim of the committed books at the staged code, as books someone has already read."""
-    skill = sm.git("log", "-1", "--format=%H", "--", "base-library/library/skills/ostler/ostler-book",
-                   cwd=sm.stablemate_checkout(run)).strip()
     for module in GOLD:
-        (run.repos["artifacts"] / Path(*module.split(".")) / "FORMAT").write_text(f"{skill}\n", encoding="utf-8")
         for verb, extra in (("stamp", ("--audited",)), ("verified", ())):
             run.cli(*_ostler(run), "book", verb, module, "--app", str(run.repo), *extra, cwd=run.repo, env=_env(run),
                     log_name=f"{verb}-{module}", check=True)
@@ -281,7 +279,7 @@ def _catch_up(run: Run, change: str) -> None:
         "workhorse-okf-book", "run", "catch_up",
         "--run-id", run.name.run_id(change),
         "--profile", "claude", "--runs-dir", str(run.artifacts / "runs"), "--config", str(sm.effective(run)),
-        "--params", json.dumps({"repo_dir": str(run.repo)}),
+        "--repo-dir", str(run.repo),
         cwd=run.repo,
         env=_env(run),
         timeout=3600,
@@ -305,6 +303,7 @@ def _catch_up(run: Run, change: str) -> None:
         "books_beside_code": (run.repo / "services").exists(),
     }
     (run.artifacts / "change.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    done.check()
 
 
 @step(name="catch_up_shorter_list")

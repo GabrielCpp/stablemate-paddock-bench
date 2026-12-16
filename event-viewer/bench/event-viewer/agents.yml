@@ -3,6 +3,14 @@ repo:
   base_branch: main
   id_prefix: EV
 
+agents:
+  claude: true
+  codex: false
+  copilot: false
+
+skills:
+  - ostler/*
+
 book:
   product: event-viewer
   services: [viewer, web, evctl, infra]
