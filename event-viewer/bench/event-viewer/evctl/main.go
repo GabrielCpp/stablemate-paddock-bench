@@ -32,19 +32,25 @@ type event struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		fail(2, "usage: evctl list | evctl send --order ID")
+		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID")
 	}
 	switch os.Args[1] {
 	case "list":
-		list()
+		list(os.Args[2:])
 	case "send":
 		send(os.Args[2:])
 	default:
-		fail(2, "evctl knows list and send, not "+os.Args[1])
+		fail(2, "unknown command "+os.Args[1]+": evctl knows list and send")
 	}
 }
 
-func list() {
+func list(args []string) {
+	flags := flag.NewFlagSet("list", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	only := flags.String("type", "", "print only the events of this type")
+	if err := flags.Parse(args); err != nil {
+		fail(2, "usage: evctl list [--type TYPE]")
+	}
 	base := strings.TrimRight(os.Getenv("EVCTL_API_URL"), "/")
 	if base == "" {
 		fail(2, "EVCTL_API_URL is not set: give it the events API address")
@@ -71,6 +77,9 @@ func list() {
 		fail(1, "the events API answered something that is not a list of events: "+err.Error())
 	}
 	for _, e := range listing.Events {
+		if *only != "" && e.Type != *only {
+			continue
+		}
 		fmt.Printf("%s %s %s\n", e.ID, e.Type, e.Source)
 	}
 }
@@ -79,7 +88,10 @@ func send(args []string) {
 	flags := flag.NewFlagSet("send", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	order := flags.String("order", "", "the id of the order placed")
-	if err := flags.Parse(args); err != nil || strings.TrimSpace(*order) == "" {
+	given := false
+	err := flags.Parse(args)
+	flags.Visit(func(f *flag.Flag) { given = given || f.Name == "order" })
+	if err != nil || !given {
 		fail(2, "usage: evctl send --order ID")
 	}
 	bus := os.Getenv("EVCTL_BUS")

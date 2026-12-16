@@ -6,14 +6,14 @@ event-viewer asks whether a service book proves the outside services an app depe
 
 ## Stack
 
-- A Svelte page in `web` that polls a Go API in `api` for the last 50 events.
-- An SQS handler in `handler`, fed by EventBridge.
-- DynamoDB on floci, and terraform in `infra`.
+- `viewer`, one Go program: its API lists the newest events, and its queue handler stores what EventBridge sends.
+- `web`, a SvelteKit server and the page it serves.
+- `evctl`, the command-line tool that lists and sends events.
+- `infra`, the terraform that deploys the server, the handler and the page as separate containers. DynamoDB, SQS and EventBridge run on floci.
 - Sign-in through zeroauthy, and the LaunchDarkly flag `show-event-detail`.
-- The `evctl` CLI in `evctl`.
-- The books in `services`: the events book proves the flag, sign-in and the bus. The evctl book proves the events API and the bus.
+- One book per service in `services`, as `agents.yml` lists them, plus the stack and what the books share.
 
 ## Tasks
 
-- `gold` plays the committed books on the local stack and scores what each dependency line proves. It is the baseline, and the check that the stack still comes up.
-- `book-events` deletes both books, has the okf-book workflow write the events book from the code, then plays it. Its headline lists each dependency the written book proves next to the gold book.
+- `gold` plays the four committed books on the local stack and scores what each dependency line proves. It is the baseline, and the check that the stack still comes up.
+- `book-viewer` deletes the books, has the okf-book workflow write the viewer's book from the code, then plays it. Its headline lists each dependency the written book proves next to the gold book.

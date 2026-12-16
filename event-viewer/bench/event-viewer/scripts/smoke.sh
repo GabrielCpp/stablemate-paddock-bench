@@ -11,11 +11,11 @@ if [ -z "${SKIP_UP:-}" ]; then
 fi
 
 AWS_URL=$(ostler env address aws)
-API_URL=$(ostler env address api)
+API_URL=$(ostler env address viewer)
 AUTH_URL=$(ostler env address zeroauthy)
-AUTH_HOST=event-viewer-zeroauthy
+AUTH_HOST="$(basename "$PWD")-zeroauthy.localhost"
 aws_() { aws --endpoint-url "$AWS_URL" "$@"; }
-token() { curl -sSk -H "Host: ${AUTH_HOST}:8443" "$AUTH_URL/oauth/token" "$@" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("access_token") or sys.exit(d))'; }
+token() { curl -sSk -H "Host: ${AUTH_HOST}:18443" "$AUTH_URL/oauth/token" "$@" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("access_token") or sys.exit(d))'; }
 events() { curl -sS "$API_URL/api/events" -H "Authorization: Bearer $1"; }
 wait_for() {
   local deadline=$((SECONDS + LIMIT_SECONDS))
@@ -30,10 +30,10 @@ EVENT_ID=$(aws_ events put-events --entries '[{"EventBusName":"'$BUS'","Source":
 echo "event id $EVENT_ID"
 
 echo "== management token, new user, user token"
-MGMT=$(token -d grant_type=client_credentials -d client_id=event-viewer-admin -d client_secret=event-viewer-admin-secret-not-for-production -d "audience=https://${AUTH_HOST}:8443/api/v2/")
+MGMT=$(token -d grant_type=client_credentials -d client_id=event-viewer-admin -d client_secret=event-viewer-admin-secret-not-for-production -d "audience=https://${AUTH_HOST}:18443/api/v2/")
 EMAIL="smoke-$$-$RANDOM@example.test"
 PASSWORD="Smoke-Password-$RANDOM-x"
-code=$(curl -sSk -o /dev/null -w '%{http_code}' -H "Host: ${AUTH_HOST}:8443" -H "Authorization: Bearer $MGMT" -H 'Content-Type: application/json' "$AUTH_URL/api/v2/users" \
+code=$(curl -sSk -o /dev/null -w '%{http_code}' -H "Host: ${AUTH_HOST}:18443" -H "Authorization: Bearer $MGMT" -H 'Content-Type: application/json' "$AUTH_URL/api/v2/users" \
   -d '{"connection":"Username-Password-Authentication","email":"'$EMAIL'","password":"'$PASSWORD'","email_verified":true}')
 echo "POST /api/v2/users -> $code for $EMAIL"
 USER_TOKEN=$(token -d grant_type=password -d client_id=event-viewer-login -d client_secret=event-viewer-login-secret-not-for-production --data-urlencode "username=$EMAIL" --data-urlencode "password=$PASSWORD" -d audience=event-viewer-api -d "scope=openid profile email")
@@ -68,5 +68,5 @@ landed() { aws_ sqs receive-message --queue-url "$DEAD" --visibility-timeout 0 -
 wait_for landed || { echo "malformed message $BAD never reached the dead-letter queue"; exit 1; }
 echo "found $BAD in event-viewer-dead-letter"
 events "$SCRIPT_TOKEN" | grep -q "$BAD" && { echo "malformed message was shown"; exit 1; }
-echo "not shown by the API"
+echo "not shown by the viewer"
 echo "SMOKE OK"

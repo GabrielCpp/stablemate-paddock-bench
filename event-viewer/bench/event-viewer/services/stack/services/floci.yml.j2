@@ -1,0 +1,4 @@
+image: floci/floci:2.3.0
+environment:
+  FLOCI_SERVICES_ECS_MOCK: "true"
+  FLOCI_BASE_URL: http://{{ service('floci') }}:4566

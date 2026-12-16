@@ -1,0 +1,44 @@
+services:
+  floci:
+    about: the floci AWS emulator (EventBridge, SQS, DynamoDB), empty at start
+    define: services/floci.yml.j2
+    address: aws
+    port: 4566
+    host-port: 14566
+  infra:
+    about: terraform apply of the bus, the queues, the table and the three deployments into the emulator
+    define: services/infra.yml.j2
+    once: true
+    needs: [floci]
+    outputs: [EVENTS_QUEUE_URL, EVENTS_DEAD_LETTER_QUEUE_URL, EVENTS_TABLE, EVENT_BUS_NAME]
+  zeroauthy:
+    about: the zeroauthy identity server, seeded with the event-viewer-api audience, the event-viewer-scripts client and test users
+    define: services/zeroauthy.yml.j2
+    files:
+      seed.yaml: zeroauthy/seed.yaml.j2
+      certs: zeroauthy/certs
+    address: zeroauthy
+    port: 18443
+    scheme: https
+    host-port: 18443
+  viewer:
+    about: the viewer's events API, `viewer serve`, built from this checkout
+    define: services/viewer.yml.j2
+    files:
+      certs: zeroauthy/certs
+    needs: [infra, zeroauthy]
+    address: viewer
+    port: 8080
+    host-port: 18080
+  handler:
+    about: the viewer's queue handler, `viewer handle`, built from this checkout
+    define: services/handler.yml.j2
+    needs: [infra]
+  web:
+    about: the web UI and the server that reads the viewer for it, built from this checkout
+    define: services/web.yml.j2
+    needs: [viewer]
+    address: web
+    browser: true
+    port: 8080
+    host-port: 5173

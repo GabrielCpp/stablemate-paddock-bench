@@ -7,6 +7,6 @@ RUN npm run build
 
 FROM node:24-alpine
 WORKDIR /web
-COPY --from=build /web/dist ./dist
-COPY server.mjs ./
-CMD ["node", "server.mjs"]
+COPY --from=build /web/build ./build
+COPY package.json ./
+CMD ["node", "build"]

@@ -1,13 +1,14 @@
 """event-viewer: does a book prove the outside services an app leans on, through the stand-in?
 
-The data is the event viewer: a Svelte page polling a Go API for the last 50 events, an SQS handler fed
-by EventBridge, DynamoDB on floci, terraform, sign-in through zeroauthy, the LaunchDarkly flag
-`show-event-detail`, and the `evctl` CLI. Its committed books are the answer key: the events book proves
-the flag, sign-in and the company bus, and the evctl book proves the events API and the bus.
+The data is the event viewer, four services in one repository, each with a book of its own. `viewer` is one
+Go program: it serves the API that lists the newest events, and handles the queue that EventBridge feeds.
+`web` is the SvelteKit page over it. `evctl` is the command-line tool that lists and sends events. `infra` is
+the terraform that deploys them, on floci locally. Sign-in goes through zeroauthy and the LaunchDarkly flag
+`show-event-detail` hides a column. The committed books are the answer key, one set of dependencies each.
 
 `gold` plays the committed books on the local stack and scores what each dependency line says. It is the
 baseline a written book is held against, and the check that the stack still comes up.
-`book-events` deletes both books, has the okf-book workflow write the events book from the code, then plays
+`book-viewer` deletes every book, has the okf-book workflow write the viewer's book from the code, then plays
 it the same way. Its headline lists each dependency the written book proves next to the gold one.
 """
 
@@ -24,8 +25,10 @@ from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
 
 GOLD = {
-    "services.events": ("flag show-event-detail", "service sign-in", "event stream company-bus"),
-    "services.evctl": ("service events-api", "event stream company-bus"),
+    "services.viewer": ("flag show-event-detail", "service sign-in", "event stream company-bus"),
+    "services.web": ("flag show-event-detail", "service sign-in"),
+    "services.evctl": ("service sign-in", "event stream company-bus"),
+    "services.infra": (),
 }
 
 LINE = re.compile(r"^(flag|service|event stream) (\S+): (.+)$")
@@ -134,8 +137,8 @@ def gold_score(run: Run) -> Score:
     return Score(headline=headline, detail=tuple(detail), data={"proven": proven, "expected": expected})
 
 
-task(name="book-events", config=CLAUDE, lock="event-viewer-stack",
-     inputs={"service": "events", "kind": "web", "source_folder": ""})
+task(name="book-viewer", config=CLAUDE, lock="event-viewer-stack",
+     inputs={"service": "viewer", "kind": "api,cli", "source_folder": "viewer"})
 
 
 @step(name="pin_config")
@@ -145,8 +148,8 @@ def pin_config_book(run: Run) -> None:
 
 @step(name="strip_books")
 def strip_books(run: Run) -> None:
-    """Delete both books and keep the stack under services/ops, so the workflow writes from the code alone."""
-    for name in GOLD:
+    """Delete every book and what they share, and keep the stack, so the workflow writes from the code alone."""
+    for name in (*GOLD, "services.shared"):
         shutil.rmtree(run.repo / Path(*name.split(".")))
     sm.git("add", "-A", "--", "services", cwd=run.repo)
     sm.git("-c", "user.name=bench", "-c", "user.email=bench@example.com", "commit", "--quiet", "--no-verify",
