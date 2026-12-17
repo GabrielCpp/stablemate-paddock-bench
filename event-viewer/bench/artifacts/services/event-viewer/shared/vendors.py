@@ -7,6 +7,7 @@ launchdarkly = Dependency("services.third_party.launchdarkly", settings=("LD_BAS
 show_detail = Flag("show-event-detail", turned_by=launchdarkly.turned_flag)
 
 programs_report = tuple(Call(launchdarkly, each) for each in ("ReportUse", "ReportHealth"))
+flags_followed = (Call(launchdarkly, "ReadFlags"),)
 pages_report = tuple(Call(launchdarkly, each)
                      for each in ("ReportUseInBrowser", "ReportHealthInBrowser", "ReadGoals",
                                   "ReadFlagsOnceInBrowser"))

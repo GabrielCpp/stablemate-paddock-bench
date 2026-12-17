@@ -1,6 +1,7 @@
 from ostler.book import Answer, Command, Field, OneOf, Setting
 from services.third_party.auth0.api.tokens.operation import ReadSigningKeys
 from ....infra.storage.resource import EventsTable
+from ....shared.vendors import flags_followed
 
 class ViewerServe(Command):
     """Starts the events API and runs until it is stopped."""
@@ -14,6 +15,7 @@ class ViewerServe(Command):
     port = Setting("PORT", OneOf("free", "taken", "not a port"), default="8080",
                    code="viewer/serve.go::serve")
     settings = {"LD_SDK_KEY": Field(str, required=False), "LD_BASE_URI": Field(str, required=False)}
+    calls = flags_followed
     source = "viewer/serve.go::serve"
 
     def result(extra, table, domain, keys_kept, port):
