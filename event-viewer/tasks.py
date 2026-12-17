@@ -34,8 +34,8 @@ CHANGES = {
     "shorter-list": {
         "subject": "feat: list the 10 newest events and reword the unknown command",
         "rewrites": ("viewer", "evctl"),
-        "gone": (r"\b20 newest", r"evctl knows list and send"),
-        "holds": {"viewer": r"\b10 newest", "evctl": r"use list or send"},
+        "gone": (r"\b20 newest", r"evctl knows list, send and new-key"),
+        "holds": {"viewer": r"\b10 newest", "evctl": r"use list, send or new-key"},
     },
     "settled-store": {
         "subject": "refactor: settle a store attempt in a function of its own",

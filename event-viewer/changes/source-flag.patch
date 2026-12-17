@@ -6,8 +6,8 @@ index 60c9114..bccb4f9 100644
  
  func main() {
  	if len(os.Args) < 2 {
--		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID")
-+		fail(2, "usage: evctl list [--type TYPE] [--source SOURCE] | evctl send --order ID")
+-		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID | evctl new-key")
++		fail(2, "usage: evctl list [--type TYPE] [--source SOURCE] | evctl send --order ID | evctl new-key")
  	}
  	switch os.Args[1] {
  	case "list":

@@ -55,7 +55,8 @@ tenants:
     client_grants:
       - client_id: "{{ secret["admin-client"] }}"
         audience: "{{ address["sign-in"] }}/api/v2/"
-        scopes: ["read:users", "create:users", "update:users", "delete:users"]
+        scopes: ["read:users", "create:users", "update:users", "delete:users",
+                 "create:signing_keys", "update:signing_keys"]
 
     connections:
       - name: Username-Password-Authentication

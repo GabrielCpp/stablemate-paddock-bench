@@ -1,13 +1,13 @@
 diff --git a/evctl/main.go b/evctl/main.go
-index d017c0c..60c9114 100644
+index 3f5b087..43d410e 100644
 --- a/evctl/main.go
 +++ b/evctl/main.go
-@@ -40,7 +40,7 @@ func main() {
- 	case "send":
- 		send(os.Args[2:])
+@@ -42,7 +42,7 @@ func main() {
+ 	case "new-key":
+ 		newKey(os.Args[2:])
  	default:
--		fail(2, "unknown command "+os.Args[1]+": evctl knows list and send")
-+		fail(2, "evctl has no command "+os.Args[1]+": use list or send")
+-		fail(2, "unknown command "+os.Args[1]+": evctl knows list, send and new-key")
++		fail(2, "evctl has no command "+os.Args[1]+": use list, send or new-key")
  	}
  }
  

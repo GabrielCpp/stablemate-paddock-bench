@@ -6,4 +6,5 @@ class SigningKeys(State):
     """The API's copy of the keys that sign readers' tokens. It is lost on a restart."""
     where = InMemory(ViewerApi)
     copy_of = ReadSigningKeys
-    permitted = ("fresh", "fetched under ten seconds ago", "old or never fetched")
+    permitted = ("fetched under ten seconds ago", "fresh", "old or never fetched")
+    starts = "old or never fetched"

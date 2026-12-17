@@ -8,5 +8,5 @@ class Evctl(Command):
 
     def result(word):
         if word == "missing":
-            return Answer(2, "usage: evctl list [--type TYPE] | evctl send --order ID")
-        return Answer(2, "unknown command <word>: evctl knows list and send")
+            return Answer(2, "usage: evctl list [--type TYPE] | evctl send --order ID | evctl new-key")
+        return Answer(2, "unknown command <word>: evctl knows list, send and new-key")

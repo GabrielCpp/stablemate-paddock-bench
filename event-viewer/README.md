@@ -8,7 +8,7 @@ event-viewer asks whether a service book proves the outside services an app depe
 
 - `viewer`, one Go program: its API lists the newest events, and its queue handler stores what EventBridge sends.
 - `web`, a SvelteKit server and the page it serves.
-- `evctl`, the command-line tool that lists and sends events.
+- `evctl`, the command-line tool that lists and sends events, and changes the key that signs readers in.
 - `infra`, the terraform that deploys the server, the handler and the page as separate containers. DynamoDB, SQS and EventBridge run on floci.
 - Sign-in through zeroauthy, and the LaunchDarkly flag `show-event-detail`.
 - One book per service in `bench/artifacts/services/event-viewer`, as `agents.yml` lists them, plus the stack and what the books share. The books of Auth0 and LaunchDarkly are in `bench/artifacts/services/third_party`. `bench/artifacts` is the artifacts folder and `bench/event-viewer` holds the code alone.

@@ -15,3 +15,9 @@ environment:
   AWS_REGION: us-east-1
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
+  AUTH0_DOMAIN: {{ address["sign-in"] }}
+  EVCTL_CLIENT_ID: {{ secret["admin-client"] }}
+  EVCTL_CLIENT_SECRET: {{ secret.admin }}
+  SSL_CERT_FILE: /certificate.pem
+volumes:
+  - {{ certificate }}:/certificate.pem:ro

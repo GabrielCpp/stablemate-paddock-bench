@@ -1,4 +1,4 @@
-from ostler.book import Action, Gives, OneOf, Sends, Text
+from ostler.book import Action, From, Gives, Sends, Text
 from ...infra.delivery.resource import CompanyBus
 from ...viewer.state.stored_events import Event
 from ...viewer.surface.queue.event_arrived import EventArrived
@@ -6,7 +6,7 @@ from ...viewer.surface.queue.event_arrived import EventArrived
 class SendOrder(Action):
     """Puts an OrderPlaced event on the company bus, as the orders service does."""
     order = Text(alone="the person types it", code="evctl/main.go::send")
-    bus = OneOf("takes the event", "refuses the event", of=CompanyBus, code="evctl/main.go::send")
+    bus = From(CompanyBus, "refuses the event", code="evctl/main.go::send")
     source = "evctl/main.go::send"
 
     def result(order, bus):

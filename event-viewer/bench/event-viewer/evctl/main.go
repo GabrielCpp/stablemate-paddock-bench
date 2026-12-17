@@ -32,15 +32,17 @@ type event struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID")
+		fail(2, "usage: evctl list [--type TYPE] | evctl send --order ID | evctl new-key")
 	}
 	switch os.Args[1] {
 	case "list":
 		list(os.Args[2:])
 	case "send":
 		send(os.Args[2:])
+	case "new-key":
+		newKey(os.Args[2:])
 	default:
-		fail(2, "unknown command "+os.Args[1]+": evctl knows list and send")
+		fail(2, "unknown command "+os.Args[1]+": evctl knows list, send and new-key")
 	}
 }
 

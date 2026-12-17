@@ -1,6 +1,9 @@
-ReadNewest  3afdd811  evctl/main.go::list
-SendOrder   afee0a31  evctl/main.go::send
-Evctl       ef41f608  evctl/main.go::main
-EvctlList   3afdd811  evctl/main.go::list
-EvctlSend   afee0a31  evctl/main.go::send
-EvctlSend   87740930  evctl/main.go::defaultBus
+MakeKey      3ce7386a  evctl/new_key.go::newKey
+MakeKey      7586b33a  evctl/new_key.go::ask
+ReadNewest   3afdd811  evctl/main.go::list
+SendOrder    afee0a31  evctl/main.go::send
+Evctl        a4678c39  evctl/main.go::main
+EvctlList    3afdd811  evctl/main.go::list
+EvctlNewKey  3ce7386a  evctl/new_key.go::newKey
+EvctlSend    afee0a31  evctl/main.go::send
+EvctlSend    87740930  evctl/main.go::defaultBus

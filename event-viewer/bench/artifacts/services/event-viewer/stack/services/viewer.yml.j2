@@ -9,7 +9,6 @@ environment:
   EVENTS_TABLE: {{ output.EVENTS_TABLE }}
   AUTH0_DOMAIN: {{ address["sign-in"] }}
   SSL_CERT_FILE: /certificate.pem
-  JWKS_CACHE_TTL: 0s
   LD_SDK_KEY: {{ secret["flag-reader"] }}
   LD_BASE_URI: {{ address.flags }}
 volumes:

@@ -31,7 +31,7 @@ services:
   evctl:
     about: the operator's program, run one command at a time
     program: true
-    needs: [infra]
+    needs: [infra, sign-in]
 
 queues:
   events-queue:
