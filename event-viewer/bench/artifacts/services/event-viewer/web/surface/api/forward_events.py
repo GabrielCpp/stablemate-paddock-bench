@@ -6,7 +6,7 @@ class ForwardEvents(Endpoint):
     """Asks the viewer for the events with the reader's own token, and passes its answer on."""
     route = "GET /api/events"
     by = reader
-    takes = {"Authorization": reader}
+    headers = {"Authorization": reader}
     viewer = From(ReadEvents, "unreachable", code="web/src/lib/viewer.js::readEvents")
     source = "web/src/routes/api/events/+server.js::GET"
 
