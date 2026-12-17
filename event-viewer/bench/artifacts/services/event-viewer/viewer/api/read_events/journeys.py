@@ -1,7 +1,7 @@
 from ostler.book import Journey, until
 from ....shared.actors import reader
 from ...queue.store_event.fixtures import listed_event, new_event
-from .operation import ReadEvents
+from .endpoint import ReadEvents
 
 class SeeANewEvent(Journey):
     """A reader sees an event soon after it happens, above the one before it."""

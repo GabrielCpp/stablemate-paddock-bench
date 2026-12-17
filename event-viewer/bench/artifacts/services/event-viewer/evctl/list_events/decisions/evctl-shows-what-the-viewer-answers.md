@@ -1,6 +1,6 @@
 story: none
 date: 2026-12-16
-elements: ListFromATerminal
+elements: EvctlList
 status: accepted
 
 evctl keeps nothing. The viewer cannot filter by type, so evctl filters the 20 events it was

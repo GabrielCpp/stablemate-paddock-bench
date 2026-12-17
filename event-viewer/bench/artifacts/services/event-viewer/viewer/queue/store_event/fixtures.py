@@ -1,9 +1,9 @@
 from ostler.book import fixture, until
 from ....shared.actors import bus, reader
-from ...api.read_events.operation import ReadEvents
-from ...model.dependencies import evctl
+from ....evctl.send_order.fixtures import placed_order
+from ...api.read_events.endpoint import ReadEvents
 from ...model.records import Event
-from .operation import EventArrived
+from .message import EventArrived
 
 @fixture(Event)
 def new_event(type="OrderPlaced", source="com.example.orders", detail={"orderId": "o-1"}):
@@ -13,6 +13,6 @@ def new_event(type="OrderPlaced", source="com.example.orders", detail={"orderId"
 @fixture(Event)
 def listed_event(order="o-1"):
     """An order event sent with evctl, which the list already shows."""
-    event = yield evctl.placed_order(order=order)
+    event = yield placed_order(order=order)
     yield until(ReadEvents.by(reader), lambda answer: event in answer.events, within="10 seconds")
     return event

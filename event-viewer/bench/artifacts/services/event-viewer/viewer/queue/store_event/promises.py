@@ -1,8 +1,8 @@
 from ostler.book import Promise
 from ....shared.actors import bus, reader
-from ...api.read_events.operation import ReadEvents
+from ...api.read_events.endpoint import ReadEvents
 from .fixtures import listed_event, new_event
-from .operation import EventArrived
+from .message import EventArrived
 
 class KeptOnce(Promise):
     """An event the queue delivers twice is listed once."""

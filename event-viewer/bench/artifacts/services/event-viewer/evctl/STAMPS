@@ -1,11 +1,4 @@
-NoAddress          3afdd811  evctl/main.go::list
-AskTheViewer       3afdd811  evctl/main.go::list
-ListFromATerminal  3afdd811  evctl/main.go::list
-NoOrder            afee0a31  evctl/main.go::send
-PlaceOrder         afee0a31  evctl/main.go::send
-SendOrder          afee0a31  evctl/main.go::send
-NoWord             ef41f608  evctl/main.go::main
-UnknownWord        ef41f608  evctl/main.go::main
-FindCommand        ef41f608  evctl/main.go::main
-RunNothing         ef41f608  evctl/main.go::main
-RunUnknownWord     ef41f608  evctl/main.go::main
+Evctl      ef41f608  evctl/main.go::main
+EvctlList  3afdd811  evctl/main.go::list
+EvctlSend  afee0a31  evctl/main.go::send
+EvctlSend  87740930  evctl/main.go::defaultBus

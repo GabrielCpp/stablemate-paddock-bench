@@ -1,5 +1,6 @@
 from datetime import datetime
 from ostler.book import Field, Opaque, Record
+from ...infra.storage.resource import EventsTable
 
 class Event(Record):
     """Something that happened in the company, as the bus told it."""
@@ -9,3 +10,4 @@ class Event(Record):
     detail = Field(dict)
     storedAt = Opaque(datetime, why="the handler reads its own clock")
     read_by = "ReadEvents"
+    kept_in = EventsTable

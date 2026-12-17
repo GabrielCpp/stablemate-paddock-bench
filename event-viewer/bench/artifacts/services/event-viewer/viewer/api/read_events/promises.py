@@ -1,7 +1,7 @@
 from ostler.book import Promise, restart
 from ....shared.actors import reader
 from ...queue.store_event.fixtures import listed_event
-from .operation import ReadEvents
+from .endpoint import ReadEvents
 
 class EventsLast(Promise):
     """An event is still listed after the API restarts."""

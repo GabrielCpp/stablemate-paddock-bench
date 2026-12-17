@@ -1,9 +1,9 @@
 from ostler.book import fixture
 from ...shared.actors import operator
-from ..model.dependencies import viewer
-from .operation import SendOrder
+from ...viewer.model.records import Event
+from .evctl_send import EvctlSend
 
-@fixture(viewer.Event)
+@fixture(Event)
 def placed_order(order="o-1"):
     """An order event an operator sends to the bus with evctl. The list may not show it yet."""
-    return (yield SendOrder.by(operator, order=order))
+    return (yield EvctlSend.by(operator, order=order))
