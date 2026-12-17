@@ -1,5 +1,6 @@
 from ostler.book import Action, Gives, OneOf, Sends, Text
 from ...infra.delivery.resource import CompanyBus
+from ...viewer.state.stored_events import Event
 from ...viewer.surface.queue.event_arrived import EventArrived
 
 class SendOrder(Action):
@@ -11,5 +12,5 @@ class SendOrder(Action):
     def result(order, bus):
         if bus == "refuses the event":
             return Gives("refused")
-        return Gives("sent"), Sends(EventArrived, type="OrderPlaced", source="com.example.orders",
+        return Gives("sent", id=Event.id), Sends(EventArrived, type="OrderPlaced", source="com.example.orders",
                                     detail={"orderId": order})

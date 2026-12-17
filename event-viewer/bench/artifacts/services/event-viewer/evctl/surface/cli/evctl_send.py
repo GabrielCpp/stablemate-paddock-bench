@@ -20,4 +20,4 @@ class EvctlSend(Command):
         if sent == "refused":
             return Answer(1, "the bus refused the event: <why>")
         name = "<EVCTL_BUS>" if bus_name == "given" else "company-bus"
-        return Answer(0, f"sent OrderPlaced on {name}: <id>")
+        return Answer(0, f"sent OrderPlaced on {name}", id=sent.id)
