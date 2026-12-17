@@ -1,4 +1,6 @@
-Evctl      ef41f608  evctl/main.go::main
-EvctlList  3afdd811  evctl/main.go::list
-EvctlSend  afee0a31  evctl/main.go::send
-EvctlSend  87740930  evctl/main.go::defaultBus
+ReadNewest  3afdd811  evctl/main.go::list
+SendOrder   afee0a31  evctl/main.go::send
+Evctl       ef41f608  evctl/main.go::main
+EvctlList   3afdd811  evctl/main.go::list
+EvctlSend   afee0a31  evctl/main.go::send
+EvctlSend   87740930  evctl/main.go::defaultBus

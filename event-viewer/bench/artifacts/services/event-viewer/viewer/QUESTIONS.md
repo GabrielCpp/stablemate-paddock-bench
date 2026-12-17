@@ -1,2 +1,2 @@
 - ReadEvents: why are 20 events listed, and not a number the caller picks?
-- EventArrived: why does one failed try put an event aside, when the queue can try again?
+- SettleDelivery: why does one failed try put an event aside, when the queue can try again?
