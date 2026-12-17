@@ -1,44 +1,40 @@
+generates: [login, admin-client, admin, flag-keeper, flag-reader]
+
 services:
-  floci:
-    about: the floci AWS emulator (EventBridge, SQS, DynamoDB), empty at start
-    define: services/floci.yml.j2
+  aws:
+    about: stands in for the bus, the queues, the table and the programs' platform
     address: aws
-    port: 4566
-    host-port: 14566
   infra:
-    about: terraform apply of the bus, the queues, the table and the three deployments into the emulator
-    define: services/infra.yml.j2
+    about: creates the bus, the queues, the table and the roles, as a deployment does
     once: true
-    needs: [floci]
-    outputs: [EVENTS_QUEUE_URL, EVENTS_DEAD_LETTER_QUEUE_URL, EVENTS_TABLE, EVENT_BUS_NAME]
-  zeroauthy:
-    about: the zeroauthy identity server, seeded with the event-viewer-api audience, the event-viewer-scripts client and test users
-    define: services/zeroauthy.yml.j2
-    files:
-      seed.yaml: zeroauthy/seed.yaml.j2
-      certs: zeroauthy/certs
-    address: zeroauthy
-    port: 18443
+    needs: [aws]
+    outputs: [EVENTS_QUEUE_URL, EVENTS_TABLE]
+  sign-in:
+    about: stands in for Auth0, and starts with the project's clients and no person
+    address: sign-in
     scheme: https
-    host-port: 18443
+  flags:
+    about: stands in for LaunchDarkly, with every flag off
+    address: flags
   viewer:
-    about: the viewer's events API, `viewer serve`, built from this checkout
-    define: services/viewer.yml.j2
-    files:
-      certs: zeroauthy/certs
-    needs: [infra, zeroauthy]
+    about: the events API, started with viewer serve
+    needs: [infra, sign-in, flags]
     address: viewer
-    port: 8080
-    host-port: 18080
   handler:
-    about: the viewer's queue handler, `viewer handle`, built from this checkout
-    define: services/handler.yml.j2
+    about: the queue handler, started with viewer handle
     needs: [infra]
+    address: events-queue
   web:
-    about: the web UI and the server that reads the viewer for it, built from this checkout
-    define: services/web.yml.j2
-    needs: [viewer]
+    about: the page and the server behind it
+    needs: [viewer, sign-in, flags]
     address: web
-    browser: true
-    port: 8080
-    host-port: 5173
+  evctl:
+    about: the operator's program, run one command at a time
+    program: true
+    needs: [infra]
+
+queues:
+  events-queue:
+    through: aws
+    at: EVENTS_QUEUE_URL
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", detail: "{detail}"}

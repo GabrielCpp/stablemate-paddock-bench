@@ -11,12 +11,12 @@ event-viewer asks whether a service book proves the outside services an app depe
 - `evctl`, the command-line tool that lists and sends events.
 - `infra`, the terraform that deploys the server, the handler and the page as separate containers. DynamoDB, SQS and EventBridge run on floci.
 - Sign-in through zeroauthy, and the LaunchDarkly flag `show-event-detail`.
-- One book per service in `bench/artifacts/services/event-viewer`, as `agents.yml` lists them, plus the stack and what the books share. `bench/artifacts` is the artifacts folder and `bench/event-viewer` holds the code alone.
+- One book per service in `bench/artifacts/services/event-viewer`, as `agents.yml` lists them, plus the stack and what the books share. The books of Auth0 and LaunchDarkly are in `bench/artifacts/services/third_party`. `bench/artifacts` is the artifacts folder and `bench/event-viewer` holds the code alone.
 
 ## Tasks
 
-- `gold` plays the four committed books on the local stack and scores what each dependency line proves. It is the baseline, and the check that the stack still comes up.
-- `book-viewer` deletes the books, has the okf-book workflow write the viewer's book from the code, then plays it. Its headline lists each dependency the written book proves next to the gold book.
+- `gold` checks the four committed books against the code, plays them on a stack of their own and scores the findings. It is the baseline, and the check that the stack still comes up. Like `catch-up`, its last step keeps the round in `out/running/` until the round is accepted.
+- `book-viewer` deletes the books, has the okf-book workflow write the viewer's book from the code, then plays it. Its headline gives the findings left in the written book.
 - `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs the okf-book catch-up after each. A shorter list must reach the viewer's book and evctl's, a refactor must rewrite no book, and a new flag must reach evctl's book alone. Its headline says whether each run did that, and what it cost. Its last step keeps the round in `out/running/` with the headline in `verdict.json`. Put an empty file named `ACCEPTED` in the round's folder and run `paddock resume event-viewer catch-up` to finish it.
 
 ## Skills

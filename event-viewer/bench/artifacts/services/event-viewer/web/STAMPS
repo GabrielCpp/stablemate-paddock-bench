@@ -1,0 +1,3 @@
+ForwardEvents              2a6beef0  web/src/routes/api/events/+server.js::GET
+NewEventsShowByThemselves  4fae20cf  web/src/routes/+page.svelte
+EventList                  4fae20cf  web/src/routes/+page.svelte

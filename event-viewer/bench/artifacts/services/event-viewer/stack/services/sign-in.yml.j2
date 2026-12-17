@@ -1,0 +1,9 @@
+image: ghcr.io/occupysaas/zeroauthy:1.0.0-rc.1
+environment:
+  ZEROAUTHY_SERVER__LISTEN: ":{{ port }}"
+  ZEROAUTHY_SERVER__SYSTEM_HOST: system.localhost:{{ port }}
+  ZEROAUTHY_STORAGE__DSN: "memory://"
+  ZEROAUTHY_SEED: /seed/clients.yaml
+  ZEROAUTHY_EMAIL__DRIVER: log
+volumes:
+  - {{ dir }}/sign-in/clients.yaml:/seed/clients.yaml:ro

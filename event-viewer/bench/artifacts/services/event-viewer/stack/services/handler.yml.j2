@@ -1,9 +1,9 @@
-build:
-  context: {{ repos["event-viewer"] }}/viewer
+build: {{ repo }}/viewer
 command: [handle]
 environment:
+  AWS_ENDPOINT_URL: {{ address.aws }}
   AWS_REGION: us-east-1
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
-  EVENTS_QUEUE_URL: ${EVENTS_QUEUE_URL}
-  EVENTS_TABLE: ${EVENTS_TABLE}
+  EVENTS_QUEUE_URL: {{ output.EVENTS_QUEUE_URL }}
+  EVENTS_TABLE: {{ output.EVENTS_TABLE }}

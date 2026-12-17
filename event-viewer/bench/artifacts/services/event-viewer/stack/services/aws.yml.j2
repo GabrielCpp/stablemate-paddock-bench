@@ -1,0 +1,5 @@
+image: floci/floci:2.3.0
+environment:
+  QUARKUS_HTTP_PORT: "{{ port }}"
+  FLOCI_BASE_URL: {{ address.aws }}
+  FLOCI_SERVICES_ECS_MOCK: "true"

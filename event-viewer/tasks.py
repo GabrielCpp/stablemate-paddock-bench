@@ -6,10 +6,10 @@ Go program: it serves the API that lists the newest events, and handles the queu
 the terraform that deploys them, on floci locally. Sign-in goes through zeroauthy and the LaunchDarkly flag
 `show-event-detail` hides a column. The committed books are the answer key, one set of dependencies each.
 
-`gold` plays the committed books on the local stack and scores what each dependency line says. It is the
-baseline a written book is held against, and the check that the stack still comes up.
+`gold` holds the committed books against the code, plays them on a stack of their own and scores the findings. It
+is the baseline a written book is held against, and the check that the stack still comes up.
 `book-viewer` deletes every book, has the okf-book workflow write the viewer's book from the code, then plays
-it the same way. Its headline lists each dependency the written book proves next to the gold one.
+it the same way. Its headline gives what the written book played and the findings left in it.
 `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs
 the okf-book catch-up after each. It scores which books the run rewrote against what `CHANGES` expects.
 """
@@ -28,12 +28,7 @@ from paddock.errors import RoundInterrupted
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
 
-GOLD = {
-    "services.event-viewer.viewer": ("flag show-event-detail", "service sign-in", "event stream company-bus"),
-    "services.event-viewer.web": ("flag show-event-detail", "service sign-in"),
-    "services.event-viewer.evctl": ("service sign-in", "event stream company-bus"),
-    "services.event-viewer.infra": (),
-}
+BOOKS = tuple(f"services.event-viewer.{name}" for name in ("web", "viewer", "evctl", "infra"))
 
 CHANGES = {
     "shorter-list": {
@@ -60,7 +55,7 @@ MARKS = ("STAMPS", "VERIFIED")
 
 WHO = ("-c", "user.name=bench", "-c", "user.email=bench@example.com")
 
-LINE = re.compile(r"^(flag|service|event stream) (\S+): (.+)$")
+REPORT = re.compile(r"^services\.\S+ on local: (?P<findings>\d+) findings?\n  (?P<counts>.+)$", re.MULTILINE)
 
 CLAUDE = {
     "default_cli": "claude",
@@ -98,39 +93,30 @@ def _commit(repo: Path, subject: str) -> None:
     sm.git(*WHO, "commit", "--quiet", "--no-verify", "-m", subject, cwd=repo)
 
 
-def _install_boto3(run: Run) -> None:
-    """Install the AWS client beside ostler, as its user does, because ostler ships no cloud SDK."""
-    checkout = sm.stablemate_checkout(run)
-    run.cli(*_ostler(run), "--help", cwd=run.repo, log_name="ostler-venv", timeout=600, check=True)
-    run.cli("uv", "pip", "install", "--python", str(checkout / ".venv"), "boto3", cwd=run.repo, log_name="boto3",
-            timeout=600, check=True)
-
-
 def _play(run: Run, modules: tuple[str, ...]) -> None:
-    """Bring the stack up, play each book, and take the stack down whatever the plays did."""
-    env = _env(run)
+    """Start a stack with new secrets and no data, check and play each book, and remove the stack whatever the plays did."""
+    env = {**_env(run), "OSTLER_ENV_HOME": str(run.workdir("ostler") / "environments")}
     played: dict[str, dict[str, object]] = {}
-    _install_boto3(run)
-    up = run.cli(*_ostler(run), "env", "up", cwd=run.repo, env=env, log_name="env-up", timeout=1800)
+    began = time.monotonic()
+    up = run.cli(*_ostler(run), "book", "up", "--fresh", cwd=run.repo, env=env, log_name="up", timeout=1800)
     try:
         if up.returncode == 0:
             for module in modules:
-                done = run.cli(*_ostler(run), "book", "run", module, "--out", str(run.workdir(f"play-{module}")),
-                               cwd=run.repo, env=env, log_name=f"run-{module}", timeout=3600)
-                played[module] = {"exit": done.returncode, "lines": _dependency_lines(done.log.read_text(encoding="utf-8"))}
+                name = module.rsplit(".", 1)[-1]
+                check = run.cli(*_ostler(run), "book", "check", module, "--app", str(run.repo), cwd=run.repo, env=env,
+                                log_name=f"check-{name}", timeout=600)
+                done = run.cli(*_ostler(run), "book", "run", module, cwd=run.repo, env=env, log_name=f"run-{name}",
+                               timeout=3600)
+                told = REPORT.search(done.log.read_text(encoding="utf-8"))
+                played[name] = {"check": check.returncode, "exit": done.returncode,
+                                "findings": int(told["findings"]) if told else None,
+                                "counts": told["counts"] if told else "no report"}
     finally:
-        run.cli(*_ostler(run), "env", "down", cwd=run.repo, env=env, log_name="env-down", timeout=600)
-    (run.artifacts / "plays.json").write_text(json.dumps({"env_up": up.returncode, "played": played}, indent=2), encoding="utf-8")
+        run.cli(*_ostler(run), "book", "down", cwd=run.repo, env=env, log_name="down", timeout=600)
+    seconds = round(time.monotonic() - began)
+    (run.artifacts / "plays.json").write_text(
+        json.dumps({"up": up.returncode, "seconds": seconds, "played": played}, indent=2), encoding="utf-8")
     up.check()
-
-
-def _dependency_lines(output: str) -> dict[str, str]:
-    found: dict[str, str] = {}
-    for line in output.splitlines():
-        matched = LINE.match(line.strip())
-        if matched:
-            found[f"{matched[1]} {matched[2]}"] = matched[3]
-    return found
 
 
 def _plays(run: Run, step_name: str) -> dict[str, object]:
@@ -138,24 +124,24 @@ def _plays(run: Run, step_name: str) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def _against_gold(plays: dict[str, object], modules: tuple[str, ...]) -> tuple[str, list[str], int, int]:
-    if plays.get("env_up") != 0:
-        return "the stack did not come up", [], 0, sum(len(GOLD[module]) for module in modules)
-    played = plays.get("played") or {}
-    detail: list[str] = []
-    proven = expected = 0
-    parts: list[str] = []
-    for module in modules:
-        result = played.get(module, {}) if isinstance(played, dict) else {}
-        lines = result.get("lines", {}) if isinstance(result, dict) else {}
-        hits = [name for name in GOLD[module] if str(lines.get(name, "")).startswith("proven")]
-        proven += len(hits)
-        expected += len(GOLD[module])
-        parts.append(f"{module.rsplit('.', 1)[-1]} run {result.get('exit', 'none') if isinstance(result, dict) else 'none'}, "
-                     f"{len(hits)}/{len(GOLD[module])} dependencies proven")
-        detail.extend(f"{module}: {name}: {lines.get(name, 'not stated')}" for name in GOLD[module])
-        detail.extend(f"{module}: {name}: {said} (not in gold)" for name, said in lines.items() if name not in GOLD[module])
-    return ", ".join(parts), detail, proven, expected
+def _verdict(plays: dict[str, object], modules: tuple[str, ...]) -> tuple[str, list[str], int]:
+    """The headline, one line per book, and how many books are green."""
+    if plays.get("up") != 0:
+        return "the stack did not come up", [], 0
+    played = plays["played"]
+    assert isinstance(played, dict)
+    names = [module.rsplit(".", 1)[-1] for module in modules]
+    green = [name for name in names if played[name]["check"] == 0 and played[name]["exit"] == 0]
+    detail = [f"{name}: check {played[name]['check']}, run {played[name]['exit']}, {played[name]['findings']} findings, "
+              f"{played[name]['counts']}" for name in names]
+    return f"{len(green)} of {len(names)} books green in {plays['seconds']} s", detail, len(green)
+
+
+def _hold(run: Run, verdict: Score) -> None:
+    """Keep the round in `out/running` until its owner puts a file named ACCEPTED in it and resumes the round."""
+    run.write_json(run.workspace / "verdict.json", verdict.as_json())
+    if not (run.workspace / "ACCEPTED").exists():
+        raise RoundInterrupted(f"waits for {run.workspace / 'ACCEPTED'}: {verdict.headline}")
 
 
 task(name="gold", lock="event-viewer-stack")
@@ -168,13 +154,22 @@ def pin_config_gold(run: Run) -> None:
 
 @step(name="play_gold")
 def play_gold(run: Run) -> None:
-    _play(run, tuple(GOLD))
+    _play(run, BOOKS)
+
+
+@step(name="accept")
+def accept_gold(run: Run) -> None:
+    _hold(run, _gold_verdict(run))
 
 
 @score()
 def gold_score(run: Run) -> Score:
-    headline, detail, proven, expected = _against_gold(_plays(run, "play_gold"), tuple(GOLD))
-    return Score(headline=headline, detail=tuple(detail), data={"proven": proven, "expected": expected})
+    return _gold_verdict(run)
+
+
+def _gold_verdict(run: Run) -> Score:
+    headline, detail, green = _verdict(_plays(run, "play_gold"), BOOKS)
+    return Score(headline=headline, detail=tuple(detail), data={"green": green, "expected": len(BOOKS)})
 
 
 task(name="book-viewer", config=CLAUDE, lock="event-viewer-stack",
@@ -188,8 +183,8 @@ def pin_config_book(run: Run) -> None:
 
 @step(name="strip_books")
 def strip_books(run: Run) -> None:
-    """Delete every book and what they share, and keep the stack, so the workflow writes from the code alone."""
-    for name in (*GOLD, "services.event-viewer.shared"):
+    """Delete every book and what they share, and keep the stack and the vendors' books."""
+    for name in (*BOOKS, "services.event-viewer.shared"):
         shutil.rmtree(run.repos["artifacts"] / Path(*name.split(".")))
     _commit(run.repos["artifacts"], "chore: start from the event viewer with no service book")
 
@@ -218,28 +213,22 @@ def write_book(run: Run) -> None:
 
 @step(name="play_written")
 def play_written(run: Run) -> None:
-    module = f"services.event-viewer.{run.inputs['service']}"
-    check = run.cli(*_ostler(run), "book", "check", module, "--app", str(run.repo), cwd=run.repo,
-                    env=_env(run), log_name="check")
-    (run.artifacts / "check.json").write_text(json.dumps({"exit": check.returncode}), encoding="utf-8")
-    _play(run, (module,))
+    _play(run, (f"services.event-viewer.{run.inputs['service']}",))
 
 
 @score()
 def book_score(run: Run) -> Score:
     module = f"services.event-viewer.{run.inputs['service']}"
-    headline, detail, proven, expected = _against_gold(_plays(run, "play_written"), (module,))
-    check_path = run.artifacts.parent / "play_written" / "check.json"
-    check = json.loads(check_path.read_text(encoding="utf-8")).get("exit") if check_path.is_file() else None
+    headline, detail, green = _verdict(_plays(run, "play_written"), (module,))
     spent_path = run.artifacts.parent / "write_book" / "spent.json"
     spent = json.loads(spent_path.read_text(encoding="utf-8")) if spent_path.is_file() else {}
     found = sorted(path.parent for path in (run.artifacts.parent / "write_book" / "runs").glob("*/run.json"))
     flows = fx.flow_costs(found[-1]) if found else []
     usd = sum(float(str(row["usd"])) for row in flows)
     return Score(
-        headline=f"workflow exit {spent.get('exit')}, check {check}, {headline}, ${usd:.2f}, {spent.get('minutes', 0):.0f} min",
+        headline=f"workflow exit {spent.get('exit')}, {headline}, ${usd:.2f}, {spent.get('minutes', 0):.0f} min",
         detail=(*detail, *fx.flow_cost_lines(flows)),
-        data={"proven": proven, "expected": expected, "check_exit": check, "spent": spent, "flows": flows, "usd": usd},
+        data={"green": green, "expected": 1, "spent": spent, "flows": flows, "usd": usd},
     )
 
 
@@ -261,8 +250,7 @@ def install_agents_catch_up(run: Run) -> None:
 @step(name="stamp_books")
 def stamp_books(run: Run) -> None:
     """Stamp every claim of the committed books at the staged code, as books someone has already read."""
-    _install_boto3(run)
-    for module in GOLD:
+    for module in BOOKS:
         for verb, extra in (("stamp", ("--audited",)), ("verified", ())):
             run.cli(*_ostler(run), "book", verb, module, "--app", str(run.repo), *extra, cwd=run.repo, env=_env(run),
                     log_name=f"{verb}-{module}", check=True)
@@ -325,16 +313,12 @@ def catch_up_source_flag(run: Run) -> None:
 
 @step(name="play_caught_up")
 def play_caught_up(run: Run) -> None:
-    _play(run, tuple(GOLD))
+    _play(run, BOOKS)
 
 
 @step(name="accept")
 def accept(run: Run) -> None:
-    """Keep the round in `out/running` until its owner puts a file named ACCEPTED in it and resumes the round."""
-    verdict = _catch_up_verdict(run)
-    run.write_json(run.workspace / "verdict.json", verdict.as_json())
-    if not (run.workspace / "ACCEPTED").exists():
-        raise RoundInterrupted(f"waits for {run.workspace / 'ACCEPTED'}: {verdict.headline}")
+    _hold(run, _catch_up_verdict(run))
 
 
 @score()
@@ -364,6 +348,6 @@ def _catch_up_verdict(run: Run) -> Score:
         parts.append(f"{change} {'as expected' if not wrong else 'WRONG'} ${usd:.2f} {result['minutes']:.0f} min")
         detail.extend(f"{change}: {line}" for line in (*wrong, *fx.flow_cost_lines(flows)))
         data[change] = {**result, "wrong": wrong, "usd": usd}
-    headline, gold_detail, proven, total = _against_gold(_plays(run, "play_caught_up"), tuple(GOLD))
-    return Score(headline=f"{', '.join(parts)}; {headline}", detail=(*detail, *gold_detail),
-                 data={"changes": data, "proven": proven, "expected": total})
+    headline, book_detail, green = _verdict(_plays(run, "play_caught_up"), BOOKS)
+    return Score(headline=f"{', '.join(parts)}; {headline}", detail=(*detail, *book_detail),
+                 data={"changes": data, "green": green, "expected": len(BOOKS)})

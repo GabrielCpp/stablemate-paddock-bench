@@ -1,0 +1,9 @@
+image: python:3.12-slim
+command: [python, -u, /flags/flags.py]
+environment:
+  PORT: "{{ port }}"
+  FLAGS: show-event-detail
+  API_KEY: {{ secret["flag-keeper"] }}
+  SDK_KEY: {{ secret["flag-reader"] }}
+volumes:
+  - {{ dir }}/flags/flags.py:/flags/flags.py:ro

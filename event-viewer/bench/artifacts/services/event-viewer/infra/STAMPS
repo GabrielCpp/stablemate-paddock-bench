@@ -1,0 +1,7 @@
+EventsDeadLetters  0190b417  infra/bus.tf::aws_sqs_queue.dead_letter
+EventsQueue        0190b417  infra/bus.tf::aws_sqs_queue.events
+CompanyBus         0190b417  infra/bus.tf::aws_cloudwatch_event_bus.company
+ViewerApi          19b6175a  infra/deploy.tf::aws_ecs_service.deployed[viewer-serve]
+ViewerHandler      19b6175a  infra/deploy.tf::aws_ecs_service.deployed[viewer-handle]
+WebServer          19b6175a  infra/deploy.tf::aws_ecs_service.deployed[web]
+EventsTable        ab4308a9  infra/store.tf::aws_dynamodb_table.events
