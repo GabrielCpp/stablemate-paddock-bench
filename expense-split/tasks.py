@@ -6,49 +6,7 @@ from paddock import Run, Score, score, step, task
 from paddock.tasks import replay
 from paddock.tasks import stablemate as sm
 
-OPENCODE = {
-    "default_cli": "opencode",
-    "profiles": {
-        "opencode": {
-            "powers": {
-                "high": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "max": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "ultra": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "medium": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "low": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-            },
-            "default": {
-                "model": "openai/gpt-5.6-terra",
-            },
-        },
-    },
-    "qa_tools": {
-        "jq": {
-            "command": "jq",
-            "description": "the jq CLI, for reading a durable store file as evidence that a write persisted",
-        },
-        "make": {
-            "command": "make",
-            "description": "the make CLI, for driving a repo's own documented build and plan targets",
-        },
-    },
-}
-
-task(
-    name="expense-split",
-    config=OPENCODE,
-)
-
+task(name="expense-split")
 
 FIXTURE = replay.Fixture(
     app="expense-split",

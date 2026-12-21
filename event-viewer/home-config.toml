@@ -3,5 +3,35 @@ default_cli = "claude"
 artifacts_dir = "artifacts"
 library_dir = "/home/gabriel/Documents/workspace/agent-library"
 
+[profiles.claude]
+cli = "claude"
+
+[profiles.claude.powers.high]
+model = "claude-opus-5-5"
+effort = "high"
+
+[profiles.claude.powers.max]
+model = "claude-opus-5-5"
+effort = "high"
+
+[profiles.claude.powers.ultra]
+model = "claude-opus-5-5"
+effort = "high"
+
+[profiles.claude.powers.medium]
+model = "claude-opus-5-5"
+effort = "medium"
+
+[profiles.claude.powers.low]
+model = "claude-sonnet-5-5"
+effort = "medium"
+
+[profiles.claude.default]
+model = "claude-opus-5-5"
+effort = "medium"
+
 [user_library.claude]
-packs = ["general", "stablemate"]
+packs = [
+    "general",
+    "stablemate",
+]

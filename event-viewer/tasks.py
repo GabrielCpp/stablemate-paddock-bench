@@ -57,28 +57,6 @@ WHO = ("-c", "user.name=bench", "-c", "user.email=bench@example.com")
 
 REPORT = re.compile(r"^services\.\S+ on local: (?P<findings>\d+) findings?\n  (?P<counts>.+)$", re.MULTILINE)
 
-CLAUDE = {
-    "default_cli": "claude",
-    "profiles": {
-        "claude": {
-            "cli": "claude",
-            "powers": {
-                "high": {"model": "claude-opus-5-5", "effort": "high"},
-                "max": {"model": "claude-opus-5-5", "effort": "high"},
-                "ultra": {"model": "claude-opus-5-5", "effort": "high"},
-                "medium": {"model": "claude-opus-5-5", "effort": "medium"},
-                "low": {"model": "claude-sonnet-5-5", "effort": "medium"},
-            },
-            "default": {"model": "claude-opus-5-5", "effort": "medium"},
-        },
-    },
-    "qa_tools": {
-        "docker": {"command": "docker", "description": "the docker CLI, for the compose stack and its floci AWS emulator"},
-        "jq": {"command": "jq", "description": "the jq CLI, for comparing a record or an event read back as JSON"},
-    },
-}
-
-
 def _ostler(run: Run) -> list[str]:
     return [*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "--extra", "qa", "ostler"]
 
@@ -172,7 +150,7 @@ def _gold_verdict(run: Run) -> Score:
     return Score(headline=headline, detail=tuple(detail), data={"green": green, "expected": len(BOOKS)})
 
 
-task(name="book-viewer", config=CLAUDE, lock="event-viewer-stack",
+task(name="book-viewer", lock="event-viewer-stack",
      inputs={"service": "viewer", "kind": "api,cli", "source_folder": "viewer"})
 
 
@@ -236,7 +214,7 @@ def book_score(run: Run) -> Score:
     )
 
 
-task(name="catch-up", config=CLAUDE, lock="event-viewer-stack")
+task(name="catch-up", lock="event-viewer-stack")
 
 
 @step(name="pin_config")

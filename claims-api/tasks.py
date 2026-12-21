@@ -6,49 +6,7 @@ from paddock import Run, Score, score, step, task
 from paddock.tasks import frozenapp as pd
 from paddock.tasks import stablemate as sm
 
-OPENCODE = {
-    "default_cli": "opencode",
-    "profiles": {
-        "opencode": {
-            "powers": {
-                "high": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "max": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "ultra": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "medium": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "low": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-            },
-            "default": {
-                "model": "openai/gpt-5.6-terra",
-            },
-        },
-    },
-    "qa_tools": {
-        "jq": {
-            "command": "jq",
-            "description": "the jq CLI, for reading a durable store file as evidence that a write persisted",
-        },
-        "make": {
-            "command": "make",
-            "description": "the make CLI, for driving a repo's own documented build and plan targets",
-        },
-    },
-}
-
-task(
-    name="claims-api-qa",
-    config=OPENCODE,
-)
-
+task(name="claims-api-qa")
 
 FIXTURE = pd.Fixture(
     app="data",
