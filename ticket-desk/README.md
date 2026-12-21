@@ -15,7 +15,7 @@ ticket-desk is the fixture shaped like real work: an IT ticketing product spread
 ## Tasks
 
 - `canary` stages the fixture and pins the config. It spends no agent turn.
-- `book`, `operate`, `catch`, `story` and `kill` share that setup and are unscored.
-- `book-flow-<service>` writes one service's book with the okf-book workflow, then plays it on the local stack and scores it. `-claude` and `-codex` variants run it on each CLI.
+- `book` also installs the agents' skills. It spends no agent turn and has no score.
+- `book-flow-<service>` writes one service's book with the okf-book workflow, then plays it on the local stack and scores it. Claude writes the book. `book-flow-codex` and `book-flow-ticket-codex` run the same round on Codex. `book-flow-mobile-gateway-owned` starts with the books of the other services in place.
 
 The local stack is started by hand from the fixture, on its fixed ports. The web app answers on `http://localhost:5173/`.

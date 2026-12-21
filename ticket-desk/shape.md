@@ -10,8 +10,8 @@ The design behind the benchmark is `docs/design/ticket-desk-benchmark.md` in sta
 
 ## Ground rules for every build session
 
-- A builder subagent working in `data/<repo>`, no stablemate skill installed, no workhorse.
-  Each of `data/gamma`, `data/kappa`, `data/zeta` and `data/artifacts` is its own git repository
+- A builder subagent working in `bench/<repo>`, no stablemate skill installed, no workhorse.
+  Each of `bench/gamma`, `bench/kappa`, `bench/zeta` and `bench/artifacts` is its own git repository
   on `main`, and the agent commits there as a team would: one concern per commit, conventional
   subjects, no story footer.
 - The repos already exist and run. The builder extends them in place and keeps the history. It
@@ -164,14 +164,14 @@ reach, and `.agents/ids.json` pins the id prefix to `CASE` so the minted stories
 The milestone names the books its journeys go through, so the order is a `book` trial first, then
 one attended `workhorse-author` run against the artifacts repo as the docs home, then the minted
 epics and stories are committed here and the freeze is retaken. `defects.yml` comes last. It is
-the fourth repository under `data/`.
+the fourth folder under `bench/`.
 
 The benchmark's `home-config.toml` sets `artifacts_dir = "artifacts"`. paddock resolves a relative
 `artifacts_dir` inside each run's stage, so a trial's docs home is its own clone of
-`data/artifacts` and never the maintainer's directory. The attended author run happens outside
-paddock, so it sets `STABLEMATE_ARTIFACTS_DIR` to `data/artifacts` and `STABLEMATE_WORKSPACE` to a
+`bench/artifacts` and never the maintainer's directory. The attended author run happens outside
+paddock, so it sets `STABLEMATE_ARTIFACTS_DIR` to `bench/artifacts` and `STABLEMATE_WORKSPACE` to a
 `[workspaces]` entry naming the three product repos. paddock's `pin_config` pins no workspace yet,
-so the `story` task cannot run author itself; it consumes the committed stories.
+so no task runs author itself. The committed stories are the input.
 
 The milestone carries one Superdesign mockup per journey under `mockups/`. They are design
 context for the story author, not a spec of pixels.
@@ -223,16 +223,14 @@ that run in the service's directory, and `qa.tools` lists the product's own tool
 Gaps in the library this fixture exposes: no skill for Svelte or SvelteKit, gRPC and buf,
 protobuf generation, Connect, Terraform, Helm, EventBridge, S3 presigning or a local AWS emulator. The
 build sessions run without them and the frozen code shows what an unskilled agent does with
-these, which is the baseline the `book` and `story` tasks are measured against. Writing those
+these, which is the baseline the `book-flow` tasks are measured against. Writing those
 skills is a separate decision.
 
 ## 7. The freeze
 
-`data/` is a folder of four git repositories, not a repository itself. paddock clones each one
-under its own name into the stage and strips its remotes, and the run's data commit is a digest
-of the four HEADs. A build session's commits land in the repo it works in. The freeze is nothing
-more than the four HEADs at the end of the ageing pass: a later commit in any repo changes the
-data commit, and every result is named by it.
+`bench/` is a folder of four plain-file fixtures. paddock builds each one into a repo of one commit
+under its own name in the stage, and the round is named by a digest of the four. A change to any
+file changes that name. The freeze records below name the git heads the files came from.
 
 ### Freeze record, first edition (superseded)
 

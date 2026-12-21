@@ -24,46 +24,8 @@ REPOS = {
     ),
 }
 
-CLAUDE = {
-    "default_cli": "claude",
-    "profiles": {
-        "claude": {
-            "powers": {
-                "high": {"model": "opus", "effort": "high"},
-                "max": {"model": "opus", "effort": "high"},
-                "ultra": {"model": "opus", "effort": "high"},
-                "medium": {"model": "opus", "effort": "medium"},
-                "low": {"model": "sonnet", "effort": "medium"},
-            },
-            "default": {"model": "opus", "effort": "medium"},
-        },
-    },
-    "qa_tools": {
-        "docker": {"command": "docker", "description": "the docker CLI, for the compose stack and its Floci AWS emulator"},
-        "grpcurl": {"command": "grpcurl", "description": "grpcurl, for calling a zeta service directly as a read-back"},
-        "jq": {"command": "jq", "description": "the jq CLI, for comparing a record or an event read back as JSON"},
-    },
-}
-
-CODEX = {
-    "default_cli": "codex",
-    "profiles": {
-        "codex": {
-            "powers": {
-                "high": {"model": "@gpt-6.2-astra", "effort": "high"},
-                "max": {"model": "@gpt-6.2-astra", "effort": "high"},
-                "ultra": {"model": "@gpt-6.2-astra", "effort": "high"},
-                "medium": {"model": "@gpt-6.2-astra", "effort": "medium"},
-                "low": {"model": "@gpt-6.2-sol", "effort": "medium"},
-            },
-            "default": {"model": "@gpt-6.2-astra", "effort": "medium"},
-        },
-    },
-    "qa_tools": CLAUDE["qa_tools"],
-}
-
-for _name in ("book", "operate", "catch", "story", "kill", "canary"):
-    task(name=_name, config=CLAUDE)
+for _name in ("book", "canary"):
+    task(name=_name)
 
     @step(name="pin_config")
     def pin_config(run: Run) -> None:
@@ -95,7 +57,7 @@ def _read(run: Run, step_name: str, file_name: str) -> dict[str, object]:
 
 
 def _stack_answers(run: Run) -> None:
-    """The fixture's stack is started by hand from the gold checkout, on its fixed ports."""
+    """The fixture's stack is started by hand, on its fixed ports."""
     run.cli("curl", "-s", "-o", "/dev/null", "--max-time", "10", APP_URL, cwd=run.stage, check=True)
     run.cli("curl", "-s", "-o", "/dev/null", "--max-time", "10", "http://localhost:9000/.well-known/openid-configuration", cwd=run.stage, check=True)
 
@@ -137,30 +99,17 @@ def _write_book(run: Run) -> None:
     started = tree.launch(run, run.stage)
     code = run.repos[str(run.inputs["repo"])]
     service = str(run.inputs["service"])
-    profile = str(run.inputs.get("profile") or "claude")
-    runs_dir = ("--runs-dir", str(run.artifacts / "runs")) if "profile" in run.inputs else ()
     began = time.monotonic()
     done = run.cli(
         *sm.uv_run(sm.stablemate_checkout(run), "workhorse-workflows"),
         "workhorse-okf-book", "run", "python_book",
         "--run-id", run.name.run_id(service, *(("owned",) if run.inputs.get("owners") else ())),
-        "--profile", profile, *runs_dir, "--config", str(started.config),
+        "--profile", str(run.inputs["profile"]), "--runs-dir", str(run.artifacts / "runs"), "--config", str(started.config),
         "--params", json.dumps({"service": service, "kind": run.inputs["kind"], "source_folder": run.inputs["source_folder"], "repo_dir": str(code)}),
         cwd=code,
         env={**started.env, "AGENT_REPO_DIR": str(code)},
     )
-    dollars = 0.0
-    turns = 0
-    for metrics in code.glob(".agents/runs/**/metrics.jsonl"):
-        before: dict[str, float] = {}
-        for line in metrics.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                record = json.loads(line)
-                node, now = str(record.get("node")), float(record.get("dollars") or 0)
-                dollars += now - before.get(node, 0.0) if now >= before.get(node, 0.0) else now
-                before[node] = now
-                turns += 1
-    spent = {"dollars": dollars, "minutes": (time.monotonic() - began) / 60, "turns": turns, "exit": done.returncode}
+    spent = {"minutes": (time.monotonic() - began) / 60, "exit": done.returncode}
     (run.artifacts / "spent.json").write_text(json.dumps(spent, indent=2), encoding="utf-8")
 
 
@@ -192,18 +141,12 @@ def _flow_score(run: Run) -> Score:
     judged = _read(run, "judge_book", "judgement.json")
     spent = _read(run, "write_book", "spent.json")
     gates = {name: judged.get(f"{name}_exit") for name in ("check", "missing", "run")}
-    cost = f"${spent['dollars']:.2f}, {spent['minutes']:.0f} min" if spent else "no model cost"
-    flows: list[dict[str, object]] = []
-    share: dict[str, object] | None = None
-    lines: list[str] = []
-    if "profile" in run.inputs:
-        found = sorted(path.parent for path in (run.artifacts.parent / "write_book" / "runs").glob("*/run.json"))
-        if found:
-            flows = fx.flow_costs(found[-1])
-            share = fx.quota_share(found[-1])
-            lines = [*fx.flow_cost_lines(flows), *([fx.quota_line(share)] if share is not None else [])]
-        usd = sum(float(str(row["usd"])) for row in flows)
-        cost = f"${usd:.2f}, {spent.get('minutes', 0):.0f} min" if found else "cost: the launch left no run dir"
+    found = sorted(path.parent for path in (run.artifacts.parent / "write_book" / "runs").glob("*/run.json"))
+    flows = fx.flow_costs(found[-1]) if found else []
+    share = fx.quota_share(found[-1]) if found else None
+    lines = [*fx.flow_cost_lines(flows), *([fx.quota_line(share)] if share is not None else [])] if found else []
+    usd = sum(float(str(row["usd"])) for row in flows)
+    cost = f"${usd:.2f}, {spent.get('minutes', 0):.0f} min" if found else "cost: the launch left no run dir"
     kinds = judged.get("kinds") or {}
     listed = ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items())) or "no index"
     exits = judged.get("run_exits") or []
@@ -224,18 +167,16 @@ BOOKS = {
        for name in ("ticket", "user", "notifications", "asset", "sla", "knowledge", "attachment", "audit", "reporting")},
 }
 
-PAIRS = {f"{name}-{profile}": (*BOOKS[name], profile, config)
-         for name in ("book-flow", "book-flow-ticket")
-         for profile, config in (("claude", CLAUDE), ("codex", CODEX))}
+FLOWS = {
+    **{name: (*row, "claude", False) for name, row in BOOKS.items()},
+    "book-flow-codex": (*BOOKS["book-flow"], "codex", False),
+    "book-flow-ticket-codex": (*BOOKS["book-flow-ticket"], "codex", False),
+    "book-flow-mobile-gateway-owned": (*BOOKS["book-flow-mobile-gateway"], "claude", True),
+}
 
-OWNED = {"book-flow-mobile-gateway-owned": ("mobile-gateway", "http", REPOS["mobile-gateway"], "mobile-gateway")}
-
-FLOWS = {**{name: (*row, None, CLAUDE) for name, row in {**BOOKS, **OWNED}.items()}, **PAIRS}
-
-for _task, (_service, _kind, _repo, _folder, _profile, _config) in FLOWS.items():
-    task(name=_task, config=_config, lock="ticket-desk-stack",
-         inputs={"service": _service, "kind": _kind, "repo": _repo, "source_folder": _folder, "owners": _task in OWNED,
-                 **({"profile": _profile} if _profile else {})})
+for _task, (_service, _kind, _repo, _folder, _profile, _owners) in FLOWS.items():
+    task(name=_task, config={"default_cli": _profile}, lock="ticket-desk-stack",
+         inputs={"service": _service, "kind": _kind, "repo": _repo, "source_folder": _folder, "owners": _owners, "profile": _profile})
 
     @step(name="pin_config")
     def pin_config_flow(run: Run) -> None:
