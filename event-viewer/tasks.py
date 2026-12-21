@@ -183,10 +183,14 @@ def pin_config_book(run: Run) -> None:
 
 @step(name="strip_books")
 def strip_books(run: Run) -> None:
-    """Delete every book and what they share, and keep the stack and the vendors' books."""
+    """Delete every book and what they share from the files and the history, and keep the stack and the vendors' books."""
     for name in (*BOOKS, "services.event-viewer.shared"):
         shutil.rmtree(run.repos["artifacts"] / Path(*name.split(".")))
-    _commit(run.repos["artifacts"], "chore: start from the event viewer with no service book")
+    artifacts = run.repos["artifacts"]
+    sm.git("add", "-A", cwd=artifacts)
+    sm.git(*WHO, "commit", "--quiet", "--no-verify", "--amend", "-m", "chore: start from the event viewer with no service book", cwd=artifacts)
+    sm.git("reflog", "expire", "--expire=now", "--all", cwd=artifacts)
+    sm.git("gc", "--quiet", "--prune=now", cwd=artifacts)
 
 
 @step(name="install_agents")
