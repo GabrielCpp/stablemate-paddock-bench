@@ -27,6 +27,8 @@ Each fixture is plain files with no git history inside, so you can read what is 
     <repo>/          a code repo, named after the benchmark when there is only one
 ```
 
+Each benchmark states its models once, as one profile per CLI in `home-config.toml`. A task picks a profile and holds no model table. Benchmarks do not share a table, because the models are part of what a benchmark measures.
+
 Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the tasks read.
 
 ## Benchmarks
@@ -49,6 +51,16 @@ paddock run ticket-desk canary
 ```
 
 A round runs in `out/running/` and moves to `out/done/` when it finishes. An interrupted round stays in `out/running/` until `paddock resume` finishes it. `out/` is not tracked.
+
+## Checking
+
+Run the check after any change to a task or a fixture, and after a change to paddock or farrier. It spends no agent turn and starts no stack. From a stablemate checkout:
+
+```bash
+uv run --package paddock python -m pytest -q <this repo>/tests
+```
+
+It loads every benchmark, runs the setup steps, and checks that a book removed for a round cannot be read back from git history. The tasks that cannot run are named in it, and it fails when one of them starts to work.
 
 ## License
 
