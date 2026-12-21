@@ -13,92 +13,14 @@ from paddock.tasks import forensics as fx
 from paddock.tasks import greenfield as gf
 from paddock.tasks import stablemate as sm
 
-OPENCODE = {
-    "default_cli": "opencode",
-    "profiles": {
-        "opencode": {
-            "powers": {
-                "high": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "max": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "ultra": {
-                    "model": "openai/gpt-5.6-sol",
-                },
-                "medium": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-                "low": {
-                    "model": "openai/gpt-5.6-terra",
-                },
-            },
-            "default": {
-                "model": "openai/gpt-5.6-terra",
-            },
-        },
-    },
-    "qa_tools": {
-        "jq": {
-            "command": "jq",
-            "description": "the jq CLI, for reading a durable store file as evidence that a write persisted",
-        },
-        "make": {
-            "command": "make",
-            "description": "the make CLI, for driving a repo's own documented build and plan targets",
-        },
-    },
-}
-
-CLAUDE = {
-    "default_cli": "claude",
-    "profiles": {
-        "claude": {
-            "powers": {
-                "low": {"model": "claude-haiku-5-5", "effort": "medium"},
-                "medium": {"model": "claude-sonnet-5-5", "effort": "medium"},
-                "high": {"model": "claude-sonnet-5-5", "effort": "high"},
-                "max": {"model": "claude-opus-5-5", "effort": "high"},
-                "ultra": {"model": "claude-opus-5-5", "effort": "high"},
-            },
-            "default": {"model": "claude-sonnet-5-5", "effort": "medium"},
-        },
-    },
-    "qa_tools": OPENCODE["qa_tools"],
-}
-
-CODEX = {
-    "default_cli": "codex",
-    "profiles": {
-        "codex": {
-            "powers": {
-                "low": {"model": "@gpt-6.1-terra", "effort": "medium"},
-                "medium": {"model": "@gpt-6.2-sol", "effort": "medium"},
-                "high": {"model": "@gpt-6.2-sol", "effort": "high"},
-                "max": {"model": "@gpt-6.2-astra", "effort": "high"},
-                "ultra": {"model": "@gpt-6.2-astra", "effort": "high"},
-            },
-            "default": {"model": "@gpt-6.2-sol", "effort": "medium"},
-        },
-    },
-    "qa_tools": OPENCODE["qa_tools"],
-}
-
-task(
-    name="link-shortener",
-    config=OPENCODE,
-)
-
-
 FIXTURE = gf.Fixture(
     milestone="milestones/share-short-links",
     decision_records="decisions",
     packs="stablemate,infra",
-    docs_scaffold="shared-docs:docs",
     surfaces=(
         gf.Surface(
             service="api",
+            repo="link-shortener",
             service_root="api",
             packs="go",
             scaffolds="go-service:api",
@@ -107,8 +29,8 @@ FIXTURE = gf.Fixture(
         ),
     ),
     checks=(
-        gf.Check(name="build", cmd="cd api && go build ./...", timeout_s=300.0),
-        gf.Check(name="test", cmd="cd api && go test ./...", timeout_s=600.0),
+        gf.Check(name="build", cmd="cd link-shortener/api && go build ./...", timeout_s=300.0),
+        gf.Check(name="test", cmd="cd link-shortener/api && go test ./...", timeout_s=600.0),
     ),
     judge_cli="claude",
     judge_model="claude-sonnet-5-5",
@@ -117,12 +39,10 @@ FIXTURE = gf.Fixture(
 )
 
 
-@step()
 def pin_config(run: Run) -> None:
     sm.pin_config(run)
 
 
-@step()
 def build(run: Run) -> None:
     gf.run_round(run, FIXTURE)
 
@@ -145,7 +65,6 @@ def merged_quota(shares: list[dict[str, Any]]) -> dict[str, Any] | None:
     return {"plan_type": plan, "windows": windows}
 
 
-@score()
 def grade(run: Run) -> Score:
     base = gf.score_round(run, FIXTURE)
     flows: list[dict[str, Any]] = []
@@ -173,20 +92,8 @@ def grade(run: Run) -> Score:
     )
 
 
-task(
-    name="link-shortener-claude",
-    config=CLAUDE,
-)
-
-for phase in (pin_config, build):
-    step()(phase)
-score()(grade)
-
-task(
-    name="link-shortener-codex",
-    config=CODEX,
-)
-
-for phase in (pin_config, build):
-    step()(phase)
-score()(grade)
+for name, cli in (("link-shortener", "opencode"), ("link-shortener-claude", "claude"), ("link-shortener-codex", "codex")):
+    task(name=name, config={"default_cli": cli})
+    step()(pin_config)
+    step()(build)
+    score()(grade)
