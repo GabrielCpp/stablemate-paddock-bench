@@ -109,22 +109,14 @@ def _strip_markdown_book(run: Run) -> None:
             if book.name != str(run.inputs["service"]):
                 shutil.copytree(book, artifacts / "services" / REPOS[book.name] / book.name, ignore=shutil.ignore_patterns("__pycache__", "results"))
         sm.git("add", "-A", "--", "services", cwd=artifacts)
-    who = ("-c", "user.name=bench", "-c", "user.email=bench@example.com")
-    tree_id = subprocess.run(["git", "write-tree"], cwd=artifacts, check=True, capture_output=True, text=True).stdout.strip()
-    commit = subprocess.run(["git", *who, "commit-tree", tree_id, "-m", "chore: start from the artifacts with no service book"],
-                            cwd=artifacts, check=True, capture_output=True, text=True).stdout.strip()
-    subprocess.run(["git", "reset", "-q", "--hard", commit], cwd=artifacts, check=True)
-    for remote in subprocess.run(["git", "remote"], cwd=artifacts, check=True, capture_output=True, text=True).stdout.split():
-        subprocess.run(["git", "remote", "remove", remote], cwd=artifacts, check=True)
-    for ref in subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=artifacts, check=True, capture_output=True, text=True).stdout.split():
-        if ref != subprocess.run(["git", "symbolic-ref", "HEAD"], cwd=artifacts, check=True, capture_output=True, text=True).stdout.strip():
-            subprocess.run(["git", "update-ref", "-d", ref], cwd=artifacts, check=True)
-    subprocess.run(["git", "reflog", "expire", "--expire=now", "--all"], cwd=artifacts, check=True)
-    subprocess.run(["git", "gc", "-q", "--prune=now"], cwd=artifacts, check=True)
+    sm.git("-c", "user.name=bench", "-c", "user.email=bench@example.com", "commit", "--quiet", "--no-verify", "--amend",
+           "-m", "chore: start from the artifacts with no service book", cwd=artifacts)
+    sm.git("reflog", "expire", "--expire=now", "--all", cwd=artifacts)
+    sm.git("gc", "--quiet", "--prune=now", cwd=artifacts)
 
 
-def _reseed() -> None:
-    stack = Path(__file__).resolve().parent / "data" / "zeta"
+def _reseed(run: Run) -> None:
+    stack = run.repos["zeta"]
     subprocess.run(["make", "down"], cwd=stack, check=True, capture_output=True, text=True)
     failures: list[str] = []
     for _ in range(5):
@@ -141,7 +133,7 @@ def _reseed() -> None:
 
 
 def _write_book(run: Run) -> None:
-    _reseed()
+    _reseed(run)
     started = tree.launch(run, run.stage)
     code = run.repos[str(run.inputs["repo"])]
     service = str(run.inputs["service"])
@@ -182,7 +174,7 @@ def _judge(run: Run) -> None:
     missing = run.cli(*_book(run), "missing", module, "--app", str(code), "--under", str(run.inputs["source_folder"]), cwd=artifacts, env=started.env)
     plays = []
     for number in (1, 2, 3):
-        _reseed()
+        _reseed(run)
         plays.append(run.cli(*_book(run), "run", module, "--out", str(out / f"play-{number}"), cwd=artifacts, env=started.env))
     exits = [played.returncode for played in plays]
     judged = {
