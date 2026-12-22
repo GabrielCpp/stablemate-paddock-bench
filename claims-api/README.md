@@ -16,7 +16,7 @@ claims-api asks whether QA catches a behaviour that breaks its story, on a servi
 
 - `defects.yml` lists nine defects, C1 to C9. Each names the story it breaks, why it is wrong, and the journey of the book that shows it.
 - `defects/<id>/` holds the files a trial copies over the app to plant that defect. Every defect builds, serves and answers, so only a check of the behaviour can catch it.
-- `stories.yml` says which parts of the app and of the book each story adds. `before/<story>/` holds the parts that read otherwise before that story.
+- `stories.yml` says which parts of the app and of the book each story adds. `before/<story>/` holds the parts that read otherwise before that story. A cut goes back one story at a time.
 
 The service's whole book is in `bench/artifacts/services`, with the manual it plays. A trial starts from the book as it stood before its story, and gets neither the manual nor its scenarios.
 

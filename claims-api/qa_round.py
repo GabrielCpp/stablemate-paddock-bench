@@ -101,11 +101,11 @@ def cut_book(run: Run, artifacts: Path, before: Story) -> None:
         target = artifacts / rel
         shutil.rmtree(target) if target.is_dir() else target.unlink()
     listed = stories(run)
-    for later in listed[listed.index(before):]:
+    for later in reversed(listed[listed.index(before):]):
         for rel in later.book:
             (artifacts / rel).unlink()
-    if (only_then := key_dir(run) / "before" / before.slug).is_dir():
-        shutil.copytree(only_then, artifacts, dirs_exist_ok=True)
+        if (only_then := key_dir(run) / "before" / later.slug).is_dir():
+            shutil.copytree(only_then, artifacts, dirs_exist_ok=True)
 
 
 def plant(run: Run, app: Path, defect: dict[str, str] | None) -> None:

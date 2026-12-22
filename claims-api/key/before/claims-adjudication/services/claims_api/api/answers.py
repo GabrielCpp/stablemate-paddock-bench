@@ -17,16 +17,6 @@ class AdjustersEmpty(
     pass
 
 
-class NotYourClaim(
-    Answer, code=403, shape={"title": "Not Your Claim", "detail": "The claim is on file and belongs to another holder."}
-):
-    pass
-
-
-class NoSuchClaim(Answer, code=404, shape={"title": "No Such Claim"}):
-    pass
-
-
 class DuplicateClaim(
     Answer,
     code=409,

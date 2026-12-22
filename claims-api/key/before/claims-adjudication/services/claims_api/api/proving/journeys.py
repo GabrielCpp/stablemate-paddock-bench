@@ -1,6 +1,5 @@
 from ostler.servicebook import Journey
-from services.claims_api.api.answers import NotYourClaim
-from services.claims_api.api.reading import GetClaim
+from services.claims_api.api.reading import GetClaim, NotYourClaim
 from services.claims_api.api.submit import ClaimFiled, SubmitClaim
 from services.claims_api.shared.actors import holder, neighbour
 

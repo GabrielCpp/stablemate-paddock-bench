@@ -29,6 +29,7 @@ stories:
   - services/claims_api/api/submit.py
   - services/claims_api/api/reset.py
   - services/claims_api/api/health.py
+  - services/claims_api/api/unread.py
   - services/claims_api/api/proving/fixtures.py
   - services/claims_api/api/decisions/lapsed_proof.md
 - slug: claims-tenancy

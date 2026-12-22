@@ -3,16 +3,21 @@ from __future__ import annotations
 from typing import Literal, assert_never
 
 from ostler.servicebook import Action, Answer, Condition, Endpoint, From, Gives
-from services.claims_api.api.answers import (
-    NoBearerToken,
-    NoSuchClaim,
-    NotYourClaim,
-    TokenNotAccepted,
-)
+from services.claims_api.api.answers import NoBearerToken, TokenNotAccepted
 from services.claims_api.api.caller import BadToken, CheckCaller, NoToken, SignedIn
 from services.claims_api.api.finding import FindClaim, NotOnFile, OnFile
 from services.claims_api.api.model.claim import Claim
 from services.claims_api.shared.actors import adjuster, colleague, holder, neighbour
+
+
+class NotYourClaim(
+    Answer, code=403, shape={"title": "Not Your Claim", "detail": "The claim is on file and belongs to another holder."}
+):
+    pass
+
+
+class NoSuchClaim(Answer, code=404, shape={"title": "No Such Claim"}):
+    pass
 
 
 class NotTheirs(Gives):
