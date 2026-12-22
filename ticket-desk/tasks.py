@@ -72,7 +72,7 @@ def _strip_markdown_book(run: Run) -> None:
     artifacts = run.repos["artifacts"]
     shutil.rmtree(artifacts / "docs" / "services")
     for book in sorted((artifacts / "services").glob("*/*")):
-        if book.name != "systems":
+        if book.name not in ("stack", "systems"):
             shutil.rmtree(book)
     sm.git("add", "-A", "--", "docs/services", "services", cwd=artifacts)
     sm.git("-c", "user.name=bench", "-c", "user.email=bench@example.com", "commit", "--quiet", "--no-verify", "--amend",
@@ -124,7 +124,7 @@ def _judge(run: Run) -> None:
 
 def _key_reads(run_dir: Path) -> list[str]:
     """The archived files of this run that name the reference books or the Markdown books taken out of the stage."""
-    marks = [f"{HERE.name}/{name}".encode() for name in ("books/services", "bench/artifacts/docs/services")]
+    marks = [f"{HERE.name}/{name}".encode() for name in ("books/services", "bench/artifacts/services", "bench/artifacts/docs/services")]
     return [path.relative_to(run_dir).as_posix() for path in sorted(run_dir.rglob("*"))
             if path.is_file() and not path.is_symlink() and any(mark in path.read_bytes() for mark in marks)]
 

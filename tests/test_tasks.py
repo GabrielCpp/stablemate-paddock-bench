@@ -59,8 +59,9 @@ def test_the_setup_runs_and_no_removed_book_stays_in_history(name: str, tmp_path
 def test_a_round_that_writes_a_book_finds_the_design_and_no_book(tmp_path: Path):
     _, task = TASKS["ticket-desk/book-flow"]
     result = play(tmp_path, "ticket-desk/book-flow", tuple(step for step in task.steps if step.name in SETUP))
-    left = {path.name for path in (result.stage / "artifacts" / "services").glob("*/*")}
-    assert left == {"systems"}
+    services = result.stage / "artifacts" / "services"
+    assert {path.name for path in services.glob("*/*")} == {"stack", "systems"}
+    assert (services / task.inputs["repo"] / "stack" / "stack.yml").is_file()
 
 
 @pytest.mark.parametrize("name", [name for name in TASKS if name.startswith("ticket-desk/book-flow")])
