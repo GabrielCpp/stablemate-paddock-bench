@@ -1,1 +1,5 @@
-../../../zeta/stack/services/aws.yml.j2
+image: floci/floci:2.3.0
+environment:
+  QUARKUS_HTTP_PORT: "{{ port }}"
+  FLOCI_BASE_URL: {{ address.s3 }}
+  FLOCI_STORAGE_MODE: memory
