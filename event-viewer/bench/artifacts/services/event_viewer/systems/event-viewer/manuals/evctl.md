@@ -30,13 +30,13 @@ Result: every line printed is an `OrderPlaced`, and the other event is not there
 
 ## U3. Replace the key that signs readers in
 
-Start: the key may have leaked, and you hold a proof made with it.
+Start: the company changes the key from time to time, and you hold a proof made with the one in use.
 
 1. Type `evctl new-key`. It prints the name of the new key. ([new-key](../evctl.md#new-key))
-2. Type `evctl list` with the old proof. It prints no event and says you are not authorized. ([replace_key](../sign-in.md#replace_key))
-3. Ask the sign-in service for a new proof, put it in `EVCTL_TOKEN` and type `evctl list`. It prints the events. ([replace_key](../sign-in.md#replace_key))
+2. Ask the sign-in service for a new proof, put it in `EVCTL_TOKEN` and type `evctl list`. Within 15 seconds it prints the events. ([replace_key](../sign-in.md#replace_key))
+3. Type `evctl list` with the old proof. It prints the events too. ([replace_key](../sign-in.md#replace_key))
 
-Result: a proof made with the leaked key opens nothing.
+Result: new proofs carry the new key, and nobody who was signed in is sent away.
 
 ## U4. Correct a command typed wrong
 

@@ -37,7 +37,7 @@ Returns the id of the event. `list` prints the same id within 15 seconds. An id 
 
 ### `new-key`
 
-Replaces the key of [Sign In](sign-in.md) and prints the name of the new one. The proof in the terminal stops working too, so the operator asks the sign-in service for a new one and puts it in `EVCTL_TOKEN`.
+Replaces the key of [Sign In](sign-in.md) and prints the name of the new one. The proof in the terminal keeps working until it expires.
 
 For the operator.
 

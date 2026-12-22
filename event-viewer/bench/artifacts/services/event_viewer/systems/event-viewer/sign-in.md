@@ -2,7 +2,7 @@
 
 Sign In proves who a person is before they read any event.
 
-A reader signs in with the email and password of their company account, once per browser. An operator replaces the key behind every proof when it may have leaked. This page covers how a reader comes in and how the key changes.
+A reader signs in with the email and password of their company account, once per browser. An operator replaces the key behind every proof from time to time. This page covers how a reader comes in and how the key changes.
 
 ## Contract
 
@@ -23,11 +23,11 @@ Returns the reader to the page with the events shown. A reload does not ask agai
 
 ### `replace_key`
 
-Replaces the key that signs every proof, so a proof made with a leaked key stops working.
+Replaces the key that signs every new proof.
 
 For the operator.
 
-Returns the name of the new key. A reader who signs in after it gets a proof the list accepts. A proof made before it is refused, because both the current key and the one kept in reserve are replaced.
+Returns the name of the new key. A reader who signs in after it gets a proof the list accepts within 15 seconds. A proof made before it stays good until it expires, so nobody who is signed in is sent away. A leaked key therefore still opens the list: only revoking it at the sign-in service stops that.
 
 ## Never knows
 
