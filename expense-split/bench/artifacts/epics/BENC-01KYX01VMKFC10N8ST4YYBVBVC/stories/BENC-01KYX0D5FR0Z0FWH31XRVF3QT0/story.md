@@ -3,6 +3,7 @@ type: story
 id: BENC-01KYX0D5FR0Z0FWH31XRVF3QT0
 slug: expense-list
 status: Not started
+services: [api]
 ---
 # Story: List a group's expenses newest-first
 
