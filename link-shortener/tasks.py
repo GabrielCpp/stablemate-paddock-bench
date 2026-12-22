@@ -35,7 +35,7 @@ FIXTURE = gf.Fixture(
     judge_cli="claude",
     judge_model="claude-sonnet-5-5",
     judge_effort="medium",
-    budget_s={"genesis": 3600.0, "author": 14400.0, "coder": 25200.0},
+    budget_s={"genesis": 3600.0, "author": 14400.0, "coder": 10800.0},
 )
 
 
