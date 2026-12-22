@@ -7,7 +7,7 @@ from services.third_party.launchdarkly.flags.operation import ReadFlagsInBrowser
 
 
 class BadEnvironment(
-    Answer, code=1, shape="Invalid environment variables: <each one left out or empty> - is required",
+    Answer, code=1, shape="Invalid environment variables:\n\n<the first one left out or empty>\n  - is required",
 ):
     pass
 

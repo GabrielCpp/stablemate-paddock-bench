@@ -9,7 +9,6 @@ from services.event_viewer.viewer.read_events import (
     EventsWithDetail,
     NoEvents,
     NoEventsDetailUnknown,
-    ReadEvents,
     SignInUnavailable,
     StoreUnavailable,
     Unauthorized,
@@ -21,6 +20,7 @@ from services.event_viewer.web.business.keep_signed_in import (
     NoToken,
     SignInFailed,
 )
+from services.event_viewer.web.forward_events import ForwardEvents, ViewerUnavailable
 from services.event_viewer.web.model.page_flag import PageFlag
 from services.event_viewer.web.model.page_list import PageList
 
@@ -46,14 +46,14 @@ class RefreshList(Action):
     type Outcome = MustSignIn | SignInFailed | Unread | Empty | Rows
     reader: KeepSignedIn.Outcome = From(KeepSignedIn)
     answer: Literal["empty", "empty, details unknown", "detail", "rows", "rows, details unknown", "failed"] = From(
-        ReadEvents, Unreachable,
+        ForwardEvents, Unreachable,
         collapse={
             "empty": (NoEvents,),
             "empty, details unknown": (NoEventsDetailUnknown,),
             "detail": (EventsWithDetail,),
             "rows": (EventsListed,),
             "rows, details unknown": (EventsDetailUnknown,),
-            "failed": (Unauthorized, StoreUnavailable, SignInUnavailable, Unreachable),
+            "failed": (Unauthorized, StoreUnavailable, SignInUnavailable, ViewerUnavailable, Unreachable),
         },
         code=("web/src/routes/+page.svelte::refresh", "web/src/lib/list.js::answered", "web/src/lib/list.js::detailText"))
     before: PageList.Value = From(PageList, code="web/src/lib/list.js::failed")
