@@ -166,16 +166,18 @@ def play_trial(run: Run, trial: Trial, runs_dir: Path) -> dict[str, Any]:
         )
         wall = time.monotonic() - started
         kept = runs_dir / run_id
-        if (outside / "runs" / run_id).is_dir():
-            shutil.copytree(outside / "runs" / run_id, kept, symlinks=True, ignore=shutil.ignore_patterns("*.sock"))
+        written = outside / "runs" / f"coder-{run_id}"
+        if not written.is_dir():
+            raise sm.TrialError(f"{trial.name}: QA left no record at {written}, so its verdict cannot be read")
+        usd = sum(row["usd"] for row in fx.flow_costs(written))
+        shutil.copytree(written, kept, symlinks=True, ignore=shutil.ignore_patterns("*.sock"))
         shutil.copytree(root / "artifacts", runs_dir.parent / "artifacts" / run_id, symlinks=True)
     finally:
         shutil.rmtree(outside, ignore_errors=True)
     return {
         "run_id": run_id, "trial": trial.name, "story": trial.story.id, "flow": "qa",
         "rc": result.returncode, "timing": fx.timing_of(run_id, wall, since), "laps": fx.laps_of(run_id, since),
-        **outcome_of(kept), "key_reads": key_reads(run, kept),
-        "usd": sum(row["usd"] for row in fx.flow_costs(kept)) if kept.is_dir() else 0.0,
+        **outcome_of(kept), "key_reads": key_reads(run, kept), "usd": usd,
     }
 
 

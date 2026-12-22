@@ -14,6 +14,7 @@ from paddock import loader, runner
 from paddock.registry import Step
 from paddock.tasks import greenfield as gf
 from paddock.tasks import replay
+from workhorse.artifacts import ArtifactWriter
 from workhorse_workflows.author.request.request import read_request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -155,3 +156,24 @@ def test_the_map_checks_fail_every_request_on_the_untouched_program_and_accept_i
         assert not checks.crossed(app)
 
     play(tmp_path, "map-generator/map-generator", (Step("look", look),))
+
+
+def test_a_claims_trial_keeps_the_verdict_qa_ended_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, task = TASKS["claims-api/claims-api-qa"]
+    rounds = next(step for step in task.steps if step.name == "trials").fn.__globals__["qa_round"]
+    monkeypatch.setattr(rounds, "assemble", lambda run, trial, root: (root / "artifacts").mkdir(parents=True) or root)
+    ended = {"status": "refix", "defects": [{"id": "claims/defect-1", "payload": {"summary": "a neighbour's claim is listed"}}]}
+
+    def launch_flow(run, repo, flow, *, run_id, runs_dir, **_):
+        writer = ArtifactWriter("coder", runs_dir, run_id)
+        writer.finish("terminal")
+        writer.write_final_context({"result": ended})
+        return subprocess.CompletedProcess([], 0)
+
+    monkeypatch.setattr(rounds.replay, "launch_flow", launch_flow)
+
+    def one(run):
+        row = rounds.play_trial(run, rounds.all_trials(run)[0], rounds.replay.trials_dir(run) / "runs")
+        assert (row["status"], row["findings"]) == ("refix", ["a neighbour's claim is listed"])
+
+    play(tmp_path, "claims-api/claims-api-qa", (task.steps[0], Step("one", one)))
