@@ -144,6 +144,19 @@ def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp
     play(tmp_path, "claims-api/claims-api-qa", (task.steps[0], Step("lay", lay)))
 
 
+def test_a_scenario_is_red_whether_the_app_breaks_the_manual_or_a_call(tmp_path: Path):
+    _, task = TASKS["claims-api/claims-api-key"]
+    rounds = next(step for step in task.steps if step.name == "prove").fn.__globals__["qa_round"]
+    report = tmp_path / "api.md"
+    report.write_text(
+        "Bug      ClaimsDeskU4, systems/claims-desk/manuals/claims-desk.md#U4, step 1\n"
+        'Wrong    SubmitClaim, ClaimsDeskU7 "Ask without a good proof", step 2, POST /api/claims\n'
+        "Missing  ListClaims, as holder, GET /api/claims as holder\n",
+        encoding="utf-8",
+    )
+    assert rounds.red_plays(report) == ["ClaimsDeskU4", "ClaimsDeskU7"]
+
+
 def test_the_map_checks_fail_every_request_on_the_untouched_program_and_accept_its_map(tmp_path: Path):
     _, task = TASKS["map-generator/map-generator"]
     known = task.steps[0].fn.__globals__

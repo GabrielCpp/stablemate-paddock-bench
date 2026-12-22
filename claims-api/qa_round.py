@@ -23,6 +23,9 @@ APP = "claims-api"
 MODULE = "services.claims_api.api"
 WITHHELD = ("services/claims_api/systems", "services/claims_api/api/proving/scenarios.py", "services/claims_api/api/STAMPS")
 CLEAN = "clean-"
+FOUND = re.compile(
+    r"^(?:Wrong|Missing|Bug) +(?:.*?\b([A-Z][A-Za-z0-9]+) \"|([A-Z][A-Za-z0-9]+), \S+\.md#)", re.MULTILINE
+)
 BUDGET_S = 5400.0
 COPY = "claims-key"
 IDENTITY = ("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com")
@@ -267,9 +270,9 @@ def ostler(run: Run, root: Path, log: str, *argv: str) -> int:
 
 
 def red_plays(report: Path) -> list[str]:
-    """The journeys and promises a play's report names on a `Wrong`, `Missing` or `Bug` line."""
+    """The scenarios, journeys and promises a play's report names on a `Wrong`, `Missing` or `Bug` line."""
     text = report.read_text(encoding="utf-8") if report.is_file() else ""
-    return sorted(set(re.findall(r"^(?:Wrong|Missing|Bug) .*?\b([A-Z][A-Za-z0-9]+) \"", text, re.MULTILINE)))
+    return sorted({played or scenario for played, scenario in FOUND.findall(text)})
 
 
 def prove_key(run: Run) -> None:
