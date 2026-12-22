@@ -29,13 +29,3 @@ type Expense struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
-
-// Balance represents a group member's net settlement position: positive AmountCents with Owed
-// true means the member is owed money; positive AmountCents with Owed false means the member
-// owes money. AmountCents is always non-negative; the sign is carried by Owed.
-type Balance struct {
-	MemberID    string
-	GroupID     string
-	AmountCents int64
-	Owed        bool
-}

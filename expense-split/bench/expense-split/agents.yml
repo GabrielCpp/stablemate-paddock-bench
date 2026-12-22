@@ -1,35 +1,19 @@
 repo:
-  name: bench-expense-split
+  name: expense-split
+
 agents:
   claude: true
   codex: false
   copilot: false
-packs:
-  - product-planning
-  - go
-workflows:
-  - coder
-  - author
-scaffolds:
-  - shared-docs
-  - go-service
-workspace:
-  type: mono
-  service_roots:
-    - api
-  service_markers:
-    - go.mod
-    - main.go
 
-# The deterministic gates the coder workflow's dev lane runs after every implement and
-# repair turn, keyed by service name. The workflow guesses no command: a gate a service
-# does not declare here is skipped, never invented.
-#
-# `tdd: required` is the same kind of declaration: whether a failing test comes first is a
-# property of this service, not a belief the workflow holds, and the gate that checks it
-# only asks that the test files a turn reports are really in the diff.
+packs:
+  - stablemate
+
+book:
+  services: [api]
+
 services:
   api:
+    path: api
     lint: golangci-lint run
     test: go test -timeout=60s ./...
-    tdd: required

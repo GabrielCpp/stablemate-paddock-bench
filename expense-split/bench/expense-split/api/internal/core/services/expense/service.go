@@ -42,7 +42,6 @@ func (e *ValidationError) Unwrap() error { return ErrValidation }
 // Repository is the port the expense service depends on for persistence.
 type Repository interface {
 	Set(ctx context.Context, e domain.Expense) error
-	ListByGroup(ctx context.Context, groupID string) ([]domain.Expense, error)
 }
 
 // GroupRepository is the narrow port used to confirm the target group exists.
@@ -111,30 +110,6 @@ func (s *Service) Create(ctx context.Context, groupID, payerID string, amountCen
 
 	s.logger.Info("expense created", zap.String("expenseID", newExpense.ID), zap.String("groupID", groupID))
 	return &newExpense, nil
-}
-
-// List returns every expense recorded against groupID, newest first, confirming the group exists
-// first.
-func (s *Service) List(ctx context.Context, groupID string) ([]domain.Expense, error) {
-	if strings.TrimSpace(groupID) == "" {
-		return nil, ErrValidation
-	}
-
-	if _, err := s.groupRepo.Get(ctx, groupID); err != nil {
-		if errors.Is(err, db.ErrNotFound) {
-			return nil, ErrGroupNotFound
-		}
-		s.logger.Error("failed to look up group for expense list", zap.Error(err))
-		return nil, err
-	}
-
-	expenses, err := s.repo.ListByGroup(ctx, groupID)
-	if err != nil {
-		s.logger.Error("failed to list expenses", zap.Error(err))
-		return nil, err
-	}
-
-	return expenses, nil
 }
 
 // invalidExpenseFields reports, by API field name, which of the Create inputs are invalid.

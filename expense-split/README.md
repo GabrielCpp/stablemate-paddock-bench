@@ -2,18 +2,18 @@
 
 ## Goal
 
-expense-split asks whether the coder's QA and docs flows converge when replayed cold on stories that already ran once. It has no answer key. The score reads what each replay did and what it cost.
+expense-split asks whether the coder converges when it builds a whole story, cold, on a service that already has code and a book. It has no answer key, so it does not say whether the story was built well. The score reads how each build ended, its laps, its escalations and its cost.
 
 ## Stack
 
-- A Go API in `bench/expense-split/api`, on Firestore through the emulator (`firebase.json`, `firestore.rules`).
-- The QA stack in `qa-stack.yml` and `qa/`, driven by the `Makefile`.
-- The epics, stories, specs and service books in `bench/expense-split/docs`.
+- A Go API in `bench/expense-split/api`, on Firestore through the emulator.
+- The service's book in `bench/artifacts/services/expense_split`, and the stack that plays it.
+- The epics and stories in `bench/artifacts/epics`.
+
+The service stands before its last two stories. Listing the expenses of a group and settling its balances are not built, and the book does not speak of them.
 
 ## Tasks
 
-- `expense-split` replays the QA and docs flows of five stories: create-group, group-membership, expense-record, expense-list and balance-settlement.
-
-## State
-
-The task does not run on these files. Each story's replay enters at a commit of the old fixture's history, such as `b3b0e0c`, and plain files carry no history. The files here are the old `bench-baseline` branch. The commit `c0478a9` sat on a side branch and is not in them.
+- `expense-split` builds `expense-list` and `balance-settlement` on opencode. Each story starts from the same service, not from the other story's result.
+- `expense-split-claude` and `expense-split-codex` build the same stories on Claude and on Codex.
+- `expense-split-probe-claude` builds `expense-list` alone. Run it first.

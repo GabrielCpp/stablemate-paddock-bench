@@ -109,30 +109,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
   /groups/{groupId}/expenses:
-    get:
-      operationId: ListExpenses
-      summary: List the expenses recorded against a group, newest first
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Expenses listed
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Expense"
-        "404":
-          description: Group not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     post:
       operationId: CreateExpense
       summary: Record an expense against a group
@@ -163,31 +139,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Group not found, or payer is not a member of the group
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /groups/{groupId}/settlement:
-    get:
-      operationId: GetSettlement
-      summary: Report each group member's net balance
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Settlement computed
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Balance"
-        "404":
-          description: Group not found
           content:
             application/json:
               schema:
@@ -283,23 +234,6 @@ components:
           format: int64
         description:
           type: string
-    Balance:
-      type: object
-      required:
-        - memberId
-        - groupId
-        - amountCents
-        - owed
-      properties:
-        memberId:
-          type: string
-        groupId:
-          type: string
-        amountCents:
-          type: integer
-          format: int64
-        owed:
-          type: boolean
     Error:
       type: object
       required:

@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
@@ -73,7 +72,7 @@ func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testi
 		data := buildData()
 
 		createResp := createGroup(t, data.name)
-		defer createResp.Body.Close()
+		defer func() { _ = createResp.Body.Close() }()
 		require.Equal(t, http.StatusCreated, createResp.StatusCode)
 
 		var created api.Group
@@ -82,7 +81,7 @@ func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testi
 		require.Equal(t, data.name, created.Name)
 
 		fetchResp := getGroup(t, created.Id)
-		defer fetchResp.Body.Close()
+		defer func() { _ = fetchResp.Body.Close() }()
 		require.Equal(t, http.StatusOK, fetchResp.StatusCode)
 
 		var fetched api.Group
@@ -93,19 +92,19 @@ func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testi
 
 	t.Run("ShouldReturn400_WhenNameIsEmpty", func(t *testing.T) {
 		resp := createGroup(t, "")
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("ShouldReturn400_WhenNameIsWhitespaceOnly", func(t *testing.T) {
 		resp := createGroup(t, "   ")
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
 	t.Run("ShouldReturn404_WhenGroupDoesNotExist", func(t *testing.T) {
 		resp := getGroup(t, "does-not-exist")
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
@@ -113,13 +112,13 @@ func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testi
 		data := buildData()
 
 		resp1 := createGroup(t, data.name)
-		defer resp1.Body.Close()
+		defer func() { _ = resp1.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp1.StatusCode)
 		var g1 api.Group
 		require.NoError(t, json.NewDecoder(resp1.Body).Decode(&g1))
 
 		resp2 := createGroup(t, data.name)
-		defer resp2.Body.Close()
+		defer func() { _ = resp2.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp2.StatusCode)
 		var g2 api.Group
 		require.NoError(t, json.NewDecoder(resp2.Body).Decode(&g2))
@@ -127,11 +126,11 @@ func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testi
 		require.NotEqual(t, g1.Id, g2.Id)
 
 		fetch1 := getGroup(t, g1.Id)
-		defer fetch1.Body.Close()
+		defer func() { _ = fetch1.Body.Close() }()
 		require.Equal(t, http.StatusOK, fetch1.StatusCode)
 
 		fetch2 := getGroup(t, g2.Id)
-		defer fetch2.Body.Close()
+		defer func() { _ = fetch2.Body.Close() }()
 		require.Equal(t, http.StatusOK, fetch2.StatusCode)
 	})
 }
@@ -156,7 +155,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		require.NoError(t, err)
 		resp, err := http.Post(ts.URL+"/groups", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
 		require.NoError(t, err)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 		var g api.Group
@@ -195,7 +194,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 		var m api.Member
@@ -209,15 +208,15 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		groupID := createGroup(t)
 
 		resp1 := addMember(t, groupID, "Alice")
-		defer resp1.Body.Close()
+		defer func() { _ = resp1.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp1.StatusCode)
 
 		resp2 := addMember(t, groupID, "Bob")
-		defer resp2.Body.Close()
+		defer func() { _ = resp2.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp2.StatusCode)
 
 		listResp := listMembers(t, groupID)
-		defer listResp.Body.Close()
+		defer func() { _ = listResp.Body.Close() }()
 		require.Equal(t, http.StatusOK, listResp.StatusCode)
 
 		var members []api.Member
@@ -231,11 +230,11 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		groupID := createGroup(t)
 
 		resp1 := addMember(t, groupID, "Alice")
-		defer resp1.Body.Close()
+		defer func() { _ = resp1.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp1.StatusCode)
 
 		resp2 := addMember(t, groupID, "Alice")
-		defer resp2.Body.Close()
+		defer func() { _ = resp2.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp2.StatusCode)
 
 		var m1, m2 api.Member
@@ -245,7 +244,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 
 		for range 2 {
 			listResp := listMembers(t, groupID)
-			defer listResp.Body.Close()
+			defer func() { _ = listResp.Body.Close() }()
 			require.Equal(t, http.StatusOK, listResp.StatusCode)
 
 			var members []api.Member
@@ -261,11 +260,11 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
 		listResp := listMembers(t, groupID)
-		defer listResp.Body.Close()
+		defer func() { _ = listResp.Body.Close() }()
 		require.Equal(t, http.StatusOK, listResp.StatusCode)
 		var members []api.Member
 		require.NoError(t, json.NewDecoder(listResp.Body).Decode(&members))
@@ -279,11 +278,11 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 
 		listResp := listMembers(t, groupID)
-		defer listResp.Body.Close()
+		defer func() { _ = listResp.Body.Close() }()
 		require.Equal(t, http.StatusOK, listResp.StatusCode)
 		var members []api.Member
 		require.NoError(t, json.NewDecoder(listResp.Body).Decode(&members))
@@ -295,13 +294,13 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		data.groupID = "does-not-exist"
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
 	t.Run("ShouldReturn404_WhenGroupDoesNotExist_OnList", func(t *testing.T) {
 		resp := listMembers(t, "does-not-exist")
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
@@ -309,7 +308,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		groupID := createGroup(t)
 
 		resp := listMembers(t, groupID)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 
 		rawBody, err := io.ReadAll(resp.Body)
@@ -326,12 +325,12 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 
 		for _, name := range []string{"Alice", "Bob", "Carol"} {
 			resp := addMember(t, groupID, name)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			require.Equal(t, http.StatusCreated, resp.StatusCode)
 		}
 
 		listResp := listMembers(t, groupID)
-		defer listResp.Body.Close()
+		defer func() { _ = listResp.Body.Close() }()
 		require.Equal(t, http.StatusOK, listResp.StatusCode)
 
 		var members []api.Member
@@ -379,7 +378,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 			require.NoError(t, err)
 			resp, err := http.Post(ts.URL+"/groups", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
 			require.NoError(t, err)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 			var g api.Group
@@ -393,7 +392,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 			require.NoError(t, err)
 			resp, err := http.Post(ts.URL+"/groups/"+groupID+"/members", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
 			require.NoError(t, err)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 			var m api.Member
@@ -417,7 +416,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data := buildData()
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 		var e api.Expense
@@ -435,7 +434,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data.payerID = "someone"
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
@@ -444,7 +443,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data.payerID = "not-a-member"
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 
@@ -453,7 +452,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data.amountCents = 0
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
@@ -462,7 +461,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data.amountCents = -100
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 
@@ -471,128 +470,7 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		data.description = ""
 
 		resp := callFunction(t, data)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	})
-}
-
-func TestIntegration_ExpenseListing_ShouldHandleEndToEndScenarios(t *testing.T) {
-	ts := setupTestServer(t)
-
-	createGroup := func(t *testing.T) string {
-		t.Helper()
-		body, err := json.Marshal(api.CreateGroupRequest{Name: "Trip to Japan"})
-		require.NoError(t, err)
-		resp, err := http.Post(ts.URL+"/groups", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-		var g api.Group
-		require.NoError(t, json.NewDecoder(resp.Body).Decode(&g))
-		return g.Id
-	}
-
-	addMember := func(t *testing.T, groupID, name string) string {
-		t.Helper()
-		body, err := json.Marshal(api.AddMemberRequest{Name: name})
-		require.NoError(t, err)
-		resp, err := http.Post(ts.URL+"/groups/"+groupID+"/members", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-		var m api.Member
-		require.NoError(t, json.NewDecoder(resp.Body).Decode(&m))
-		return m.Id
-	}
-
-	recordExpense := func(t *testing.T, groupID, payerID string, amountCents int64, description string) api.Expense {
-		t.Helper()
-		body, err := json.Marshal(api.CreateExpenseRequest{
-			PayerId:     payerID,
-			AmountCents: amountCents,
-			Description: description,
-		})
-		require.NoError(t, err)
-		resp, err := http.Post(ts.URL+"/groups/"+groupID+"/expenses", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-		require.NoError(t, err)
-		defer resp.Body.Close()
-		require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-		var e api.Expense
-		require.NoError(t, json.NewDecoder(resp.Body).Decode(&e))
-		return e
-	}
-
-	listExpenses := func(t *testing.T, groupID string) *http.Response {
-		t.Helper()
-		resp, err := http.Get(ts.URL + "/groups/" + groupID + "/expenses") //nolint:noctx // integration test
-		require.NoError(t, err)
-		return resp
-	}
-
-	t.Run("ShouldReturnBothExpensesNewestFirst_WhenTwoExpensesAreRecorded", func(t *testing.T) {
-		groupID := createGroup(t)
-		payerID := addMember(t, groupID, "Alice")
-
-		first := recordExpense(t, groupID, payerID, 1500, "Dinner")
-		time.Sleep(2 * time.Millisecond)
-		second := recordExpense(t, groupID, payerID, 2500, "Taxi")
-
-		listResp := listExpenses(t, groupID)
-		defer listResp.Body.Close()
-		require.Equal(t, http.StatusOK, listResp.StatusCode)
-
-		var expenses []api.Expense
-		require.NoError(t, json.NewDecoder(listResp.Body).Decode(&expenses))
-		require.Len(t, expenses, 2)
-		require.Equal(t, second.Id, expenses[0].Id)
-		require.Equal(t, payerID, expenses[0].PayerId)
-		require.Equal(t, int64(2500), expenses[0].AmountCents)
-		require.Equal(t, first.Id, expenses[1].Id)
-		require.Equal(t, payerID, expenses[1].PayerId)
-		require.Equal(t, int64(1500), expenses[1].AmountCents)
-	})
-
-	t.Run("ShouldReturnEmptyArray_WhenGroupHasNoExpenses", func(t *testing.T) {
-		groupID := createGroup(t)
-
-		resp := listExpenses(t, groupID)
-		defer resp.Body.Close()
-		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		rawBody, err := io.ReadAll(resp.Body)
-		require.NoError(t, err)
-		require.JSONEq(t, "[]", string(rawBody))
-	})
-
-	t.Run("ShouldReturn404_WhenGroupDoesNotExist", func(t *testing.T) {
-		resp := listExpenses(t, "does-not-exist")
-		defer resp.Body.Close()
-		require.Equal(t, http.StatusNotFound, resp.StatusCode)
-	})
-
-	t.Run("ShouldIncludeNewlyRecordedExpense_WithNoStaleGap", func(t *testing.T) {
-		groupID := createGroup(t)
-		payerID := addMember(t, groupID, "Alice")
-		recordExpense(t, groupID, payerID, 1500, "Dinner")
-
-		firstList := listExpenses(t, groupID)
-		defer firstList.Body.Close()
-		require.Equal(t, http.StatusOK, firstList.StatusCode)
-		var before []api.Expense
-		require.NoError(t, json.NewDecoder(firstList.Body).Decode(&before))
-		require.Len(t, before, 1)
-
-		newest := recordExpense(t, groupID, payerID, 3000, "Museum tickets")
-
-		secondList := listExpenses(t, groupID)
-		defer secondList.Body.Close()
-		require.Equal(t, http.StatusOK, secondList.StatusCode)
-		var after []api.Expense
-		require.NoError(t, json.NewDecoder(secondList.Body).Decode(&after))
-		require.Len(t, after, 2)
-		require.Equal(t, newest.Id, after[0].Id)
 	})
 }

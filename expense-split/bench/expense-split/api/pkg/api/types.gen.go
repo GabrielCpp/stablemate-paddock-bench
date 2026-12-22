@@ -12,14 +12,6 @@ type AddMemberRequest struct {
 	Name string `json:"name"`
 }
 
-// Balance defines model for Balance.
-type Balance struct {
-	AmountCents int64  `json:"amountCents"`
-	GroupId     string `json:"groupId"`
-	MemberId    string `json:"memberId"`
-	Owed        bool   `json:"owed"`
-}
-
 // CreateExpenseRequest defines model for CreateExpenseRequest.
 type CreateExpenseRequest struct {
 	AmountCents int64  `json:"amountCents"`

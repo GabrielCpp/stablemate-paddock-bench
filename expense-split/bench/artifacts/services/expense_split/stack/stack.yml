@@ -1,0 +1,8 @@
+services:
+  store:
+    about: the Firestore emulator, standing in for the hosted database
+    address: store
+  api:
+    about: the expense API, built from this checkout
+    address: api
+    needs: [store]

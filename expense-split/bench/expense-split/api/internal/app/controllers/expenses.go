@@ -17,7 +17,6 @@ import (
 // type.
 type ExpensesService interface {
 	Create(ctx context.Context, groupID, payerID string, amountCents int64, description string) (*domain.Expense, error)
-	List(ctx context.Context, groupID string) ([]domain.Expense, error)
 }
 
 // ExpensesController is the thin HTTP adapter for the /groups/{groupId}/expenses endpoints.
@@ -59,38 +58,6 @@ func (c *ExpensesController) createExpense(w http.ResponseWriter, r *http.Reques
 	}
 
 	return writeJSON(w, http.StatusCreated, domainToAPIExpense(e))
-}
-
-// ListExpenses handles GET /groups/{groupId}/expenses.
-func (c *ExpensesController) ListExpenses(w http.ResponseWriter, r *http.Request, groupID string) {
-	if err := c.listExpenses(w, r, groupID); err != nil {
-		exceptions.WriteError(w, err)
-	}
-}
-
-func (c *ExpensesController) listExpenses(w http.ResponseWriter, r *http.Request, groupID string) error {
-	expenses, err := c.service.List(r.Context(), groupID)
-	if err != nil {
-		if errors.Is(err, expense.ErrValidation) {
-			return exceptions.ValidationError("invalid group", map[string]string{
-				"groupId": "must not be empty",
-			})
-		}
-		if errors.Is(err, expense.ErrGroupNotFound) {
-			return exceptions.NotFound("group")
-		}
-		return exceptions.ErrInternal.Wrap(err)
-	}
-
-	return writeJSON(w, http.StatusOK, domainToAPIExpenses(expenses))
-}
-
-func domainToAPIExpenses(expenses []domain.Expense) []api.Expense {
-	resp := make([]api.Expense, 0, len(expenses))
-	for i := range expenses {
-		resp = append(resp, domainToAPIExpense(&expenses[i]))
-	}
-	return resp
 }
 
 func domainToAPIExpense(e *domain.Expense) api.Expense {

@@ -1,0 +1,6 @@
+build: {{ repo }}
+environment:
+  STAGE: local
+  PORT: "{{ port }}"
+  FIREBASE_PROJECT_ID: expense-split-local
+  FIRESTORE_EMULATOR_HOST: "store:{{ address.store.rsplit(':', 1)[1] }}"

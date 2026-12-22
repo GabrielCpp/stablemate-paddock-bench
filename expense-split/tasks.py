@@ -1,4 +1,7 @@
-"""expense-split — does a review loop converge, on a fixture that has no answer key."""
+"""Does the coder converge when it builds a whole story, cold, on a service that already has a book?
+
+There is no answer key. The score is the laps, the escalations, the exits and the cost of each build.
+"""
 
 from __future__ import annotations
 
@@ -6,32 +9,37 @@ from paddock import Run, Score, score, step, task
 from paddock.tasks import replay
 from paddock.tasks import stablemate as sm
 
-task(name="expense-split")
+APP = "expense-split"
+STORIES = ("expense-list", "balance-settlement")
 
 FIXTURE = replay.Fixture(
-    app="expense-split",
-    pins=(
-        replay.Pin(story="create-group", commits={"qa": "b3b0e0c", "docs": "e1b9785"}),
-        replay.Pin(story="group-membership", commits={"qa": "a4b70c2", "docs": "a4b70c2"}),
-        replay.Pin(story="expense-record", commits={"qa": "b0464ec", "docs": "b8b3ffc"}),
-        replay.Pin(story="expense-list", commits={"qa": "c0478a9", "docs": "c0478a9"}),
-        replay.Pin(story="balance-settlement", commits={"qa": "99fff2b", "docs": "321d39a"}),
-    ),
-    backfill_dependencies=True,
+    app=APP,
+    pins=tuple(replay.Pin(story=story, commits={"story": {APP: "HEAD"}}, book_from="HEAD") for story in STORIES),
+    flows=("story",),
+    budget_s=7200.0,
     packs=("stablemate",),
 )
 
 
-@step()
 def pin_config(run: Run) -> None:
     sm.pin_config(run)
 
 
-@step()
 def trials(run: Run) -> None:
     replay.run_round(run, FIXTURE)
 
 
-@score()
 def grade(run: Run) -> Score:
     return replay.score_round(run)
+
+
+for name, cli, only in (
+    ("expense-split", "opencode", []),
+    ("expense-split-claude", "claude", []),
+    ("expense-split-codex", "codex", []),
+    ("expense-split-probe-claude", "claude", ["expense-list"]),
+):
+    task(name=name, config={"default_cli": cli}, inputs={"stories": only})
+    step()(pin_config)
+    step()(trials)
+    score()(grade)
