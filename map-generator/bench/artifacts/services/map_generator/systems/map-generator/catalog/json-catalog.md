@@ -7,7 +7,7 @@ A player meets it when they bring their own catalog file. This page covers how t
 ## Shape
 
 - **Structure**: adapter of Catalog, per `hexagonal-architecture` "The three rings".
-- **Structure**: the file's shape is read into the adapter's own types and then mapped to the values of [Entry](entry.md), per `code-structure` "3.3".
+- **Structure**: each row of the file is checked field by field and mapped to a value of [Entry](entry.md) inside the adapter, so the shape of the file stays in it, per `code-structure` "3.3".
 
 ## Feature
 

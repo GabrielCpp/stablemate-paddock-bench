@@ -135,7 +135,7 @@ These hold for every map, whatever the player asked for.
 
 - **I1**: the same size, flavor, seed and catalog give the same file, byte for byte.
 - **I2**: only an adapter names a file, a path, JSON or PNG.
-- **I3**: only the Generate Command names a concrete flavor, a concrete factory or a concrete adapter.
+- **I3**: only the Generate Command names a concrete flavor or a concrete adapter, and only a flavor names a concrete factory.
 - **I4**: every placement sits on a free tile of a zone, and its entry lists that zone's terrain.
 - **I5**: every loot has its guard on a neighbouring tile.
 
