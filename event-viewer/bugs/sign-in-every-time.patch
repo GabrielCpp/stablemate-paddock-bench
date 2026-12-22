@@ -1,9 +1,21 @@
 diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
-index faed6f8..d8434ed 100644
+index faed6f8..5f0c173 100644
 --- a/web/src/routes/+page.svelte
 +++ b/web/src/routes/+page.svelte
-@@ -44,8 +44,8 @@
-     auth = await createAuth0Client({
+@@ -1,6 +1,6 @@
+ <script>
+   import { onMount } from "svelte";
+-  import { createAuth0Client } from "@auth0/auth0-spa-js";
++  import { Auth0Client } from "@auth0/auth0-spa-js";
+   import { initialize } from "launchdarkly-js-client-sdk";
+   import { AUTH0_AUDIENCE, AUTH0_CLIENT_ID, AUTH0_DOMAIN, LD_BASE_URI, LD_CLIENT_ID } from "$app/env/public";
+   import { FLAGS_DOWN, REFRESH_MS, SERVER_DOWN, answered, detailText, failed, first } from "#lib/list.js";
+@@ -41,11 +41,11 @@
+   }
+ 
+   onMount(async () => {
+-    auth = await createAuth0Client({
++    auth = new Auth0Client({
        domain: AUTH0_DOMAIN,
        clientId: AUTH0_CLIENT_ID,
 -      cacheLocation: "localstorage",
