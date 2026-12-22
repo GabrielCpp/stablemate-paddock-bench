@@ -43,6 +43,24 @@ services:
     about: keeps the tickets
     needs: [sample, sign-in]
     address: ticket
+  messaging:
+    about: stands in for the text message provider
+    address: messaging
+  push:
+    about: stands in for the push provider
+    address: push
+  streams:
+    about: turns each change of a table into an event on the bus
+    needs: [sample]
+  notifications-dispatch:
+    about: puts the news an event calls for in the inbox
+    needs: [sample, messaging, push]
+  sla-clock:
+    about: pauses and starts a ticket's deadlines when the ticket changes
+    needs: [sample]
+  attachment-scan:
+    about: scans an uploaded file
+    needs: [sample]
   mobile-gateway:
     about: the HTTP API the phone app calls
     needs: [ticket, user, notifications, asset, sla, knowledge, attachment]
@@ -55,3 +73,5 @@ services:
 
 accounts:
   customer: dana@example.com
+  another customer: casey@example.com
+  agent: alex@example.com

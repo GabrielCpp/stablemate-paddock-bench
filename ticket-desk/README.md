@@ -9,7 +9,7 @@ ticket-desk is the fixture shaped like real work: an IT ticketing product spread
 - `bench/gamma`: a Svelte web monorepo holding the customer UI and the IT portal.
 - `bench/kappa`: a Flutter app for Android and iOS.
 - `bench/zeta`: Go gRPC services on DynamoDB (ticket, user, notifications, asset, sla, knowledge, attachment, audit, reporting) and a REST mobile gateway.
-- `bench/artifacts`: the docs home of the workspace. `services/zeta/stack` and `services/gamma/stack` hold the stack each repository's books are played on. The committed books of the gateway, the ticket service and the phone app are beside them. A round that writes a book takes them out first and keeps the stacks. The gateway and ticket books cover the calls the phone app makes. Played alone they are red, 12 findings and 2, because they leave out the answers to a caller without an account and to an unknown id.
+- `bench/artifacts`: the docs home of the workspace. `services/zeta/stack` and `services/gamma/stack` hold the stack each repository's books are played on. The committed books of the gateway, the ticket service and the phone app are beside them. A round that writes a book takes them out first and keeps the stacks. The gateway and ticket books cover the calls the phone app makes. Played alone they are green. The phone book plays the ten use cases of the phone app's manual. It stays red where the app breaks a step of the manual, because the fixture keeps its defects.
 - `books/services`: reference books of the Go services, in an older book format. ostler no longer plays them, so no task starts from them or scores against them.
 
 ## Tasks

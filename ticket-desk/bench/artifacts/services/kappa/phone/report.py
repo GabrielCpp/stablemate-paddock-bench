@@ -1,14 +1,17 @@
 from __future__ import annotations
 
-from ostler.servicebook import Call, GoesTo, Interaction, Part, Screen, Shows
+from typing import Literal, assert_never
+
+from ostler.servicebook import Call, From, GoesTo, Interaction, Part, Screen, Shows, Unreachable
 from services.kappa.phone.home import Devices, Home
 from services.kappa.phone.sign_in import Welcome
-from services.kappa.phone.tabs import Tabs
+from services.kappa.phone.tabs import NOTICES, Tabs
 from services.kappa.phone.tickets import MyTickets
 from services.kappa.shared.actors import customer
+from services.zeta.mobile_gateway.answers import ForgedToken, NoCredentials, NotAllowed, NotFound
 from services.zeta.mobile_gateway.assets import ReportProblem
-from services.zeta.mobile_gateway.notifications import ListNotifications
-from services.zeta.mobile_gateway.tickets import ReadTicket
+from services.zeta.mobile_gateway.tickets import ReadTicket, TicketShown
+from services.zeta.ticket.model.tickets import Ticket
 
 
 class ReportForm(Screen):
@@ -16,7 +19,7 @@ class ReportForm(Screen):
 
     by = customer
     frame = None
-    reads = (Call(ListNotifications),)
+    reads = (NOTICES,)
     back = Part("button", "Back")
     heading = Part("heading", "Report a problem")
     title = Part("textbox", "What is wrong?")
@@ -73,20 +76,34 @@ class ReportedTicket(Screen):
 
     by = customer
     frame = None
-    reads = (Call(ReadTicket), Call(ListNotifications))
+    reads = (NOTICES,)
+    read: Literal["shown", "failed"] = From(
+        ReadTicket, Unreachable, sends={"ticket_id": Ticket.id},
+        collapse={"shown": (TicketShown,), "failed": (NotFound, NotAllowed, NoCredentials, ForgedToken, Unreachable)},
+        code="lib/state/tickets/ticket_detail_view_model.dart::TicketDetailViewModel")
     back = Part("button", "Back")
     heading = Part("heading", "Ticket")
     told = Part("text", "{told}")
     devices = Part("heading", "Devices")
     attachments = Part("heading", "Attachments")
+    comments = Part("heading", "Comments")
     reply = Part("textbox", "Write a reply")
     send = Part("button", "Send reply")
+    failure = Part("text", "Could not load: {reason}")
+    retry = Part("button", "Retry")
     source = "lib/features/tickets/screens/ticket_detail_screen.dart::TicketDetailScreen"
 
     def result(self) -> Shows | GoesTo:
         if self.actor != customer:
             return GoesTo(Welcome)
-        return Shows(self.back, self.heading, self.told, self.devices, self.attachments, self.reply, self.send)
+        match self.read:
+            case "shown":
+                return Shows(self.back, self.heading, self.told, self.devices, self.attachments, self.comments,
+                             self.reply, self.send)
+            case "failed":
+                return Shows(self.back, self.heading, self.failure, self.retry)
+            case _:
+                assert_never(self.read)
 
 
 class SendReport(Interaction):
