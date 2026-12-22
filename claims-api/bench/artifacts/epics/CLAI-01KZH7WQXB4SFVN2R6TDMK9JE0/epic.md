@@ -1,6 +1,7 @@
 ---
 type: epic
 id: CLAI-01KZH7WQXB4SFVN2R6TDMK9JE0
+slug: claims-desk
 title: Take claims in, keep them apart, and decide them
 status: planned
 ---

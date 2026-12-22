@@ -8,7 +8,7 @@ claims-api asks whether QA catches a behaviour that breaks its story, on a servi
 
 - One Go HTTP service in `bench/claims-api/app`, built by the `Dockerfile` and run by `compose.yml`.
 - Sign-in in `bench/claims-api/auth`.
-- Three stories in `bench/artifacts/epics/0001-claims-desk`: `claims-crud`, `claims-tenancy` and `claims-adjudication`.
+- Three stories in `bench/artifacts/epics`: `claims-crud`, `claims-tenancy` and `claims-adjudication`.
 
 ## The answer key
 

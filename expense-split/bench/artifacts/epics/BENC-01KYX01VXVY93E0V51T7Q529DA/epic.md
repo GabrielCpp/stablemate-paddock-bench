@@ -1,6 +1,7 @@
 ---
 type: epic
 id: BENC-01KYX01VXVY93E0V51T7Q529DA
+slug: balance-settlement
 title: Settle a group's balances
 status: planned
 ---

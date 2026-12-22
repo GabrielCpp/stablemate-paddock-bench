@@ -10,11 +10,11 @@ from paddock.tasks import replay
 from paddock.tasks import stablemate as sm
 
 APP = "expense-split"
-STORIES = ("expense-list", "balance-settlement")
+STORIES = {"expense-list": "BENC-01KYX0D5FR0Z0FWH31XRVF3QT0", "balance-settlement": "BENC-01KYX0KQZJ1W3B35EVBW6602BA"}
 
 FIXTURE = replay.Fixture(
     app=APP,
-    pins=tuple(replay.Pin(story=story, commits={"story": {APP: "HEAD"}}, book_from="HEAD") for story in STORIES),
+    pins=tuple(replay.Pin(story=story, commits={"story": {APP: "HEAD"}}, book_from="HEAD") for story in STORIES.values()),
     flows=("story",),
     budget_s=7200.0,
     packs=("stablemate",),
@@ -37,7 +37,7 @@ for name, cli, only in (
     ("expense-split", "opencode", []),
     ("expense-split-claude", "claude", []),
     ("expense-split-codex", "codex", []),
-    ("expense-split-probe-claude", "claude", ["expense-list"]),
+    ("expense-split-probe-claude", "claude", [STORIES["expense-list"]]),
 ):
     task(name=name, config={"default_cli": cli}, inputs={"stories": only})
     step()(pin_config)

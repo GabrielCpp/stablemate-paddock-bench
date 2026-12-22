@@ -12,13 +12,13 @@ from ostler import Ostler
 from paddock import loader, runner
 from paddock.registry import Step
 from paddock.tasks import greenfield as gf
+from paddock.tasks import replay
 from workhorse_workflows.author.request.request import read_request
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = {"pin_config", "install_agents", "strip_books", "strip_markdown_book"}
 ONE_OF_EACH_SETUP = ("event-viewer/gold", "event-viewer/book-viewer", "ticket-desk/book-flow", "ticket-desk/book-flow-codex",
-                     "ticket-desk/book-flow-mobile-gateway-owned")
-CANNOT_LOAD = {"claims-api": "frozenapp"}
+                     "claims-api/claims-api-qa", "expense-split/expense-split")
 
 
 def loaded():
@@ -36,10 +36,9 @@ def play(tmp_path: Path, name: str, steps: tuple[Step, ...]):
     return result
 
 
-def test_every_benchmark_loads_except_the_ones_its_readme_names():
+def test_every_benchmark_loads():
     _, broken = loader.load_all(ROOT)
-    assert {name: reason in str(broken.get(name)) for name, reason in CANNOT_LOAD.items()} == dict.fromkeys(CANNOT_LOAD, True)
-    assert set(broken) == set(CANNOT_LOAD)
+    assert broken == {}
 
 
 @pytest.mark.parametrize("name", ONE_OF_EACH_SETUP)
@@ -88,24 +87,51 @@ def test_a_greenfield_round_scaffolds_its_repo_and_its_milestone_is_ready(name: 
 
     def init(run):
         gf.run_init(run, fixture)
-        monkeypatch.setenv("STABLEMATE_CONFIG", str(run.config))
-        ostler = Ostler(gf.code_of(run, fixture))
-        milestone = ostler.approved_milestone()
-        found.extend(ostler.milestone_readiness(milestone.name))
-        request = read_request(logging.getLogger(__name__), str(milestone.path.parent))
-        assert request.lines and request.decisions
+        with monkeypatch.context() as patched:
+            patched.setenv("STABLEMATE_CONFIG", str(run.config))
+            ostler = Ostler(gf.code_of(run, fixture))
+            milestone = ostler.approved_milestone()
+            found.extend(ostler.milestone_readiness(milestone.name))
+            request = read_request(logging.getLogger(__name__), str(milestone.path.parent))
+            assert request.lines and request.decisions
 
     play(tmp_path, name, (task.steps[0], Step("init", init)))
     assert [finding.message for finding in found if finding.severity == "error"] == []
 
 
-@pytest.mark.xfail(strict=True, reason="the replay pins name commits, and a fixture of plain files has one commit")
-def test_a_replay_round_enters_at_commits_that_exist(tmp_path: Path):
+def test_a_replay_round_hands_the_coder_each_story_before_it_is_built(tmp_path: Path):
     _, task = TASKS["expense-split/expense-split"]
     fixture = task.steps[-1].fn.__globals__["FIXTURE"]
-    result = play(tmp_path, "expense-split/expense-split", (task.steps[0],))
-    repo = result.stage / "expense-split"
-    assert (repo / ".git").exists()
-    found = [subprocess.run(["git", "cat-file", "-e", commit], cwd=repo, capture_output=True).returncode
-             for pin in fixture.pins for commit in pin.commits.values()]
-    assert not any(found)
+    built = dict(zip(task.steps[-1].fn.__globals__["STORIES"].values(), ("ListExpenses", "GetSettlement"), strict=True))
+    assert {pin.story for pin in fixture.pins} == set(built)
+
+    def lay(run):
+        for pin in fixture.pins:
+            desk = replay.checkout(run, fixture, pin, "story", run.workdir(pin.story) / "desk", lambda repo: None)
+            assert list((desk / "artifacts").glob(f"epics/*/stories/{pin.story}/story.md"))
+            assert not any(built[pin.story] in path.read_text() for path in (desk / "expense-split").rglob("*.go"))
+
+    play(tmp_path, "expense-split/expense-split", (task.steps[0], Step("lay", lay)))
+
+
+def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, task = TASKS["claims-api/claims-api-qa"]
+    rounds = next(step for step in task.steps if step.name == "trials").fn.__globals__["qa_round"]
+    monkeypatch.setattr(rounds.sm, "stablemate_checkout", lambda run: tmp_path)
+    monkeypatch.setattr(rounds.sm, "farrier_install", lambda *_: lambda repo: None)
+
+    def lay(run):
+        trials = rounds.all_trials(run)
+        assert {trial.story.slug for trial in trials if trial.defect is None} == {story.slug for story in rounds.stories(run)}
+        for trial in trials:
+            root = rounds.assemble(run, trial, run.workdir(trial.name) / "desk")
+            app, key = root / "claims-api", rounds.key_dir(run)
+            planted = key / "defects" / trial.name
+            files = [path.relative_to(planted) for path in planted.rglob("*") if path.is_file()] if trial.defect else []
+            assert bool(files) == bool(trial.defect)
+            assert all((app / rel).read_bytes() == (planted / rel).read_bytes() for rel in files)
+            assert not list(root.rglob("defects*"))
+            history = subprocess.run(["git", "log", "--all", "--format=%B"], cwd=app, capture_output=True, text=True, check=True).stdout
+            assert "defect" not in history.lower() and trial.name not in history.split()
+
+    play(tmp_path, "claims-api/claims-api-qa", (Step("lay", lay),))

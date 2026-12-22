@@ -1,6 +1,7 @@
 ---
 type: epic
 id: BENC-01KYX01VMKFC10N8ST4YYBVBVC
+slug: expense-recording
 title: See what a group spent
 status: planned
 ---
