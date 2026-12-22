@@ -77,3 +77,7 @@ qa:
     - buf
     - grpcurl
     - curl
+
+book:
+  product: ticket-desk
+  services: [mobile_gateway, ticket, infra]

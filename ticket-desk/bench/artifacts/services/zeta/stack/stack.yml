@@ -1,0 +1,52 @@
+generates: [service]
+
+services:
+  aws:
+    about: stands in for the tables, the bucket, the bus and the queues
+    address: s3
+  setup:
+    about: creates the tables, the bucket, the bus and the queues, as a deployment does
+    once: true
+    needs: [aws]
+  sample:
+    about: loads the people, devices, articles and tickets the manual starts from, which no screen of the app can make
+    once: true
+    needs: [setup]
+  sign-in:
+    about: stands in for the company's sign-in, with one account for each person of the sample
+    address: sign-in
+  user:
+    about: keeps the people
+    needs: [sample, sign-in]
+    address: user
+  notifications:
+    about: keeps the inbox of each person
+    needs: [sample, sign-in]
+    address: notifications
+  asset:
+    about: keeps the devices
+    needs: [sample, sign-in]
+    address: asset
+  sla:
+    about: tells the deadlines of a ticket
+    needs: [sample, sign-in]
+    address: sla
+  knowledge:
+    about: keeps the help articles
+    needs: [sample, sign-in]
+    address: knowledge
+  attachment:
+    about: keeps what people attach
+    needs: [sample, sign-in]
+    address: attachment
+  ticket:
+    about: keeps the tickets
+    needs: [sample, sign-in]
+    address: ticket
+  mobile-gateway:
+    about: the HTTP API the phone app calls
+    needs: [ticket, user, notifications, asset, sla, knowledge, attachment]
+    address: mobile-gateway
+
+accounts:
+  customer: dana@example.com

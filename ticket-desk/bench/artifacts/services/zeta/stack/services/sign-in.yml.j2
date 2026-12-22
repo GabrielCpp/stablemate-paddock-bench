@@ -1,0 +1,8 @@
+build:
+  context: {{ repos["zeta"] }}
+  args: {CMD: oidc-mock}
+command: [serve]
+environment:
+  OIDC_MOCK_ADDR: ":{{ port }}"
+  OIDC_MOCK_ISSUER: {{ address["sign-in"] }}
+  OIDC_MOCK_AUDIENCE: zeta

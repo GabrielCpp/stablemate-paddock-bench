@@ -20,6 +20,10 @@ services:
     test: flutter test
     regression: flutter analyze && flutter test
 
+book:
+  product: ticket-desk
+  services: [phone]
+
 qa:
   tools:
     - docker

@@ -1,0 +1,3 @@
+- Home: should the count of open tickets follow a ticket the person files from the phone? The manual says it reads 5 after U2, and the app keeps 4 until a notification arrives.
+- NewTicket: what should the form say when no help article fits the title? The list leaves the screen without a word.
+- OpenPhotoChoice: which photo does a play pick? The system's own picker is outside the app, so nothing here proves that a photo reaches Ready.

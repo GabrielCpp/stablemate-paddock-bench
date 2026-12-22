@@ -1,0 +1,30 @@
+build:
+  context: {{ repos["zeta"] }}
+  args: {CMD: notifications}
+command: [serve]
+environment:
+  AWS_ENDPOINT_URL: {{ address.s3 }}
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  S3_BUCKET_ATTACHMENTS: attachments
+  S3_PUBLIC_ENDPOINT: {{ address.s3 }}
+  EVENT_BUS_NAME: ticket-desk
+  OIDC_ISSUER: {{ address["sign-in"] }}
+  OIDC_AUDIENCE: zeta
+  SERVICE_TOKEN: {{ secret.service }}
+  QUEUE_URL_NOTIFICATIONS: {{ address.s3 }}/000000000000/zeta-notifications
+  QUEUE_URL_NOTIFICATIONS_TAP: {{ address.s3 }}/000000000000/zeta-notifications-tap
+  QUEUE_URL_SLA: {{ address.s3 }}/000000000000/zeta-sla
+  QUEUE_URL_SLA_ESCALATE: {{ address.s3 }}/000000000000/zeta-sla-escalate
+  QUEUE_URL_KNOWLEDGE: {{ address.s3 }}/000000000000/zeta-knowledge
+  QUEUE_URL_ATTACHMENT: {{ address.s3 }}/000000000000/zeta-attachment
+  QUEUE_URL_AUDIT: {{ address.s3 }}/000000000000/zeta-audit
+  TICKET_API_ADDR: {{ address.ticket | replace("http://", "") }}
+  USER_API_ADDR: {{ address.user | replace("http://", "") }}
+  NOTIFICATIONS_API_ADDR: {{ address.notifications | replace("http://", "") }}
+  ASSET_API_ADDR: {{ address.asset | replace("http://", "") }}
+  SLA_API_ADDR: {{ address.sla | replace("http://", "") }}
+  KNOWLEDGE_API_ADDR: {{ address.knowledge | replace("http://", "") }}
+  ATTACHMENT_API_ADDR: {{ address.attachment | replace("http://", "") }}
+  GRPC_ADDR: ":{{ port }}"
