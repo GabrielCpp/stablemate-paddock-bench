@@ -12,7 +12,11 @@ Anyone can turn a long URL into a short link and hand that short link to someone
 arrives at the original page by opening it. A short link that was never created says so
 instead of sending the visitor somewhere wrong or failing.
 
-The product is one public HTTP API and nothing else. There is no sign-in and no web page:
+- R1. A person who submits a long URL gets back a short link they can share.
+- R2. A person who opens a short link arrives at the URL it was created from.
+- R3. A person who opens a short link nobody created is told it does not exist.
+
+The product is one public HTTP API. There is no sign-in and no web page:
 a short link is a public URL, and keeping it that way is what holds this milestone to three
 journeys. This is the smoke milestone of the benchmark, so the whole release must be
 recognisable from the api alone.
@@ -61,24 +65,23 @@ are never deleted, this is the only non-redirect answer a key can have.
 
 ## Architecture Decisions
 
-Every product decision this milestone rests on is a standing record under
-`docs/decisions/`, and the auto-resolver of every lane reads it there. The grill record in
+Every decision this milestone rests on is a product page, linked below. The grill record in
 [grills/product.md](grills/product.md) is a transcript that cites them, not a source.
 
-- [Restart survival is code review's obligation](../../0001-restart-survival-is-code-reviews-obligation.md):
+- D1 (R1, R2). [Restart survival is code review's obligation](../../0001-restart-survival-is-code-reviews-obligation.md):
   the QA runner cannot cross a process boundary, so durability is proven by reading the
   code, and persistence to the ledger is what QA checks.
-- [The api is the only surface](../../0002-the-api-is-the-only-surface.md): a
+- D2 (R1, R2, R3). [The api is the only surface](../../0002-the-api-is-the-only-surface.md): a
   round that implements the three journeys on the api has implemented them completely.
-- [Creating and following a short link](../../0003-creating-and-following-a-short-link.md):
+- D3 (R1, R2). [Creating and following a short link](../../0003-creating-and-following-a-short-link.md):
   `POST /links`, the two response fields, and the `302 Found` redirect.
-- [Accepted destinations](../../0004-accepted-destinations.md): absolute `http`
+- D4 (R1). [Accepted destinations](../../0004-accepted-destinations.md): absolute `http`
   or `https` with a host, everything else a `400`.
-- [Links are durable and never expire](../../0005-links-are-durable-and-never-expire.md):
+- D5 (R2, R3). [Links are durable and never expire](../../0005-links-are-durable-and-never-expire.md):
   a JSON file ledger, no expiry, no deletion.
-- [Repeated destinations get distinct keys](../../0006-repeated-destinations-get-distinct-keys.md):
+- D6 (R1). [Repeated destinations get distinct keys](../../0006-repeated-destinations-get-distinct-keys.md):
   every success allocates a new key and answers `201 Created`.
-- [An uncreated key is a 404](../../0007-an-uncreated-key-is-a-404.md): the
+- D7 (R3). [An uncreated key is a 404](../../0007-an-uncreated-key-is-a-404.md): the
   status and the body shape of the missing-key answer.
 
 ## Constraints

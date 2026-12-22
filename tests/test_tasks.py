@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 import subprocess
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from ostler import Ostler
 from paddock import loader, runner
 from paddock.registry import Step
 from paddock.tasks import greenfield as gf
+from workhorse_workflows.author.request.request import read_request
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = {"pin_config", "install_agents", "strip_books", "strip_markdown_book"}
@@ -88,7 +90,10 @@ def test_a_greenfield_round_scaffolds_its_repo_and_its_milestone_is_ready(name: 
         gf.run_init(run, fixture)
         monkeypatch.setenv("STABLEMATE_CONFIG", str(run.config))
         ostler = Ostler(gf.code_of(run, fixture))
-        found.extend(ostler.milestone_readiness(ostler.approved_milestone().name))
+        milestone = ostler.approved_milestone()
+        found.extend(ostler.milestone_readiness(milestone.name))
+        request = read_request(logging.getLogger(__name__), str(milestone.path.parent))
+        assert request.lines and request.decisions
 
     play(tmp_path, name, (task.steps[0], Step("init", init)))
     assert [finding.message for finding in found if finding.severity == "error"] == []
