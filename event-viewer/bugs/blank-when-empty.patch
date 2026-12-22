@@ -1,0 +1,13 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..cf601c6 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -70,7 +70,7 @@
+     {#if flagsDown || list.detailUnavailable}
+       <p role="status" data-testid="flags-down">{FLAGS_DOWN}</p>
+     {/if}
+-    {#if list.loaded && list.events.length === 0}
++    {#if list.loaded && list.events === null}
+       <p data-testid="no-events">No events yet.</p>
+     {:else}
+       <table aria-label="Events">

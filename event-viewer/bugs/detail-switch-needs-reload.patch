@@ -1,0 +1,12 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..5617752 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -37,7 +37,6 @@
+     const read = () => { detail = flags.variation(FLAG, "off") === "on"; };
+     flags.on("ready", () => { flagsDown = false; read(); });
+     flags.on("failed", () => { flagsDown = true; detail = false; });
+-    flags.on(`change:${FLAG}`, read);
+   }
+ 
+   onMount(async () => {

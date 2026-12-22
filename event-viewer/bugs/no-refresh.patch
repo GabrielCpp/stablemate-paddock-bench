@@ -1,0 +1,14 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..96132a1 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -26,8 +26,8 @@
+     } catch (error) {
+       if (error?.error === "login_required" || error?.error === "missing_refresh_token") return signIn();
+       list = failed(list);
++      setTimeout(refresh, REFRESH_MS);
+     }
+-    setTimeout(refresh, REFRESH_MS);
+   }
+ 
+   function watchFlag(email) {

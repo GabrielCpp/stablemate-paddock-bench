@@ -12,6 +12,8 @@ is the baseline a written book is held against, and the check that the stack sti
 it the same way. Its headline gives what the written book played and the findings left in it.
 `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs
 the okf-book catch-up after each. It scores which books the run rewrote against what `CHANGES` expects.
+`bugs` plays the committed books on the sound app, then their scenarios with one patch of `bugs/` at a time. It scores
+how many plays report the bug at the use case of the manual where a person meets it, against what `BUGS` expects.
 """
 
 from __future__ import annotations
@@ -51,11 +53,35 @@ CHANGES = {
     },
 }
 
+BUGS = {
+    "oldest-first": "events-page.md#U1",
+    "same-second-shuffled": "events-page.md#U1",
+    "no-refresh": "events-page.md#U2",
+    "detail-unreadable": "events-page.md#U3",
+    "detail-switch-needs-reload": "events-page.md#U3",
+    "sign-in-every-time": "events-page.md#U4",
+    "blank-when-empty": "events-page.md#U5",
+    "counted-twice": "events-page.md#U6",
+    "too-many-rows": "events-page.md#U7",
+    "rows-lost-when-down": "events-page.md#U8",
+    "warning-stays": "events-page.md#U8",
+    "filter-by-prefix": "evctl.md#U2",
+    "new-proof-refused": "evctl.md#U3",
+    "blank-order-sent": "evctl.md#U4",
+}
+
 MARKS = ("STAMPS", "VERIFIED")
 
 WHO = ("-c", "user.name=bench", "-c", "user.email=bench@example.com")
 
 REPORT = re.compile(r"^services\.\S+ on local: (?P<findings>\d+) findings?\n  (?P<counts>.+)$", re.MULTILINE)
+
+SCENARIOS = {"evctl": tuple(f"EvctlU{number}" for number in range(1, 5)), "web": tuple(f"EventsPageU{number}" for number in range(1, 9))}
+
+FOUND = re.compile(r"^(?P<kind>[A-Z][a-z]+) {2,}\S.*$", re.MULTILINE)
+
+USE = re.compile(r"[\w-]+\.md#U\d+")
+
 
 def _ostler(run: Run) -> list[str]:
     return [*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "--extra", "qa", "ostler"]
@@ -148,6 +174,71 @@ def gold_score(run: Run) -> Score:
 def _gold_verdict(run: Run) -> Score:
     headline, detail, green = _verdict(_plays(run, "play_gold"), BOOKS)
     return Score(headline=headline, detail=tuple(detail), data={"green": green, "expected": len(BOOKS)})
+
+
+task(name="bugs", lock="event-viewer-stack")
+
+
+@step(name="pin_config")
+def pin_config_bugs(run: Run) -> None:
+    sm.pin_config(run)
+
+
+def _met(run: Run, state: str, plays: dict[str, tuple[str, ...]]) -> dict[str, object]:
+    """What the plays of one state of the app report: the use cases a bug broke, and every other finding.
+    A book given no journey is played whole."""
+    env = {**_env(run), "OSTLER_ENV_HOME": str(run.workdir("ostler") / "environments")}
+    uses: list[str] = []
+    others: list[str] = []
+    exits: dict[str, int] = {}
+    up = run.cli(*_ostler(run), "book", "up", "--fresh", cwd=run.repo, env=env, log_name=f"up-{state}", timeout=1800)
+    try:
+        if up.returncode == 0:
+            for name, journeys in plays.items():
+                named = [word for journey in journeys for word in ("--journey", journey)]
+                done = run.cli(*_ostler(run), "book", "run", f"services.event_viewer.{name}", *named, cwd=run.repo, env=env,
+                               log_name=f"run-{state}-{name}", timeout=1800)
+                exits[name] = done.returncode
+                for found in FOUND.finditer(done.log.read_text(encoding="utf-8")):
+                    use = USE.search(found[0]) if found["kind"] == "Bug" else None
+                    (uses if use else others).append(use[0] if use else found[0])
+    finally:
+        run.cli(*_ostler(run), "book", "down", cwd=run.repo, env=env, log_name=f"down-{state}", timeout=600)
+    return {"up": up.returncode, "exits": exits, "uses": uses, "others": others}
+
+
+@step(name="play_bugs")
+def play_bugs(run: Run) -> None:
+    """Play every book on the sound app, then the scenarios on each bug alone, and keep what was met after every one."""
+    met = {"sound": _met(run, "sound", {"viewer": (), "evctl": (), "web": ()})}
+    for bug in BUGS:
+        patch = str(Path(__file__).resolve().parent / "bugs" / f"{bug}.patch")
+        sm.git("apply", patch, cwd=run.repo)
+        try:
+            met[bug] = _met(run, bug, SCENARIOS)
+        finally:
+            sm.git("apply", "--reverse", patch, cwd=run.repo)
+        (run.artifacts / "met.json").write_text(json.dumps(met, indent=2), encoding="utf-8")
+
+
+@score()
+def bugs_score(run: Run) -> Score:
+    path = run.artifacts.parent / "play_bugs" / "met.json"
+    met = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    sound = met.pop("sound", {"up": None, "exits": {}, "uses": [], "others": []})
+    broken = [name for name, code in sound["exits"].items() if code not in (0, 1)]
+    alarms = [*sound["uses"], *sound["others"], *(f"{name} did not finish its play" for name in broken)]
+    caught = [bug for bug, use in BUGS.items() if use in met.get(bug, {}).get("uses", ())]
+    detail = [f"sound app: {alarm}" for alarm in alarms]
+    for bug, use in BUGS.items():
+        seen = met.get(bug)
+        told = "not played" if seen is None or seen["up"] != 0 else (
+            f"{', '.join(dict.fromkeys(seen['uses'])) or 'no use case broken'}; {len(seen['others'])} other findings")
+        detail.append(f"{bug}: {'caught' if bug in caught else 'MISSED'} at {use}: {told}")
+    ready = sound["up"] == 0
+    headline = f"{len(caught)} of {len(BUGS)} planted bugs caught, {len(alarms)} false alarms on the sound app"
+    return Score(headline=headline if ready else "the sound app did not come up", detail=tuple(detail),
+                 data={"caught": caught, "planted": len(BUGS), "alarms": alarms, "met": met})
 
 
 task(name="book-viewer", lock="event-viewer-stack",

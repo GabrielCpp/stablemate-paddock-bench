@@ -1,0 +1,13 @@
+diff --git a/web/src/lib/list.js b/web/src/lib/list.js
+index e52b6e1..a61c7b8 100644
+--- a/web/src/lib/list.js
++++ b/web/src/lib/list.js
+@@ -9,7 +9,7 @@ export function answered(state, body) {
+ }
+ 
+ export function failed(state) {
+-  return { ...state, serverDown: true };
++  return { ...first, serverDown: true };
+ }
+ 
+ export function detailText(event) {

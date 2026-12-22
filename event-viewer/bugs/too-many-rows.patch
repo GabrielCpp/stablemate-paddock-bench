@@ -1,0 +1,13 @@
+diff --git a/viewer/server.go b/viewer/server.go
+index 29cdec1..702545e 100644
+--- a/viewer/server.go
++++ b/viewer/server.go
+@@ -10,7 +10,7 @@ import (
+ )
+ 
+ const (
+-	eventLimit = 20
++	eventLimit = 50
+ 	flagKey    = "show-event-detail"
+ )
+ 

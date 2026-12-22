@@ -1,0 +1,13 @@
+diff --git a/viewer/auth.go b/viewer/auth.go
+index 08a32b5..208cce7 100644
+--- a/viewer/auth.go
++++ b/viewer/auth.go
+@@ -112,7 +112,7 @@ func (v *JWKSVerifier) key(ctx context.Context, kid string) (*rsa.PublicKey, err
+ 	if k, ok := v.keys[kid]; ok && fresh {
+ 		return k, nil
+ 	}
+-	if fresh && time.Since(v.fetched) < 10*time.Second {
++	if fresh {
+ 		return nil, fmt.Errorf("unknown key id %q", kid)
+ 	}
+ 	if err := v.refresh(ctx); err != nil {

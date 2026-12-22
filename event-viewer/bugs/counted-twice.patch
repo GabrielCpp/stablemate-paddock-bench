@@ -1,0 +1,12 @@
+diff --git a/viewer/store.go b/viewer/store.go
+index 7f21434..c2b9468 100644
+--- a/viewer/store.go
++++ b/viewer/store.go
+@@ -69,7 +69,6 @@ func (d *DynamoStore) Put(ctx context.Context, e Event, storedAt time.Time) erro
+ 			{Put: &types.Put{
+ 				TableName:           aws.String(d.table),
+ 				Item:                map[string]types.AttributeValue{"pk": text("id#" + e.ID), "sk": text("id")},
+-				ConditionExpression: aws.String("attribute_not_exists(pk)"),
+ 			}},
+ 			{Put: &types.Put{
+ 				TableName: aws.String(d.table),

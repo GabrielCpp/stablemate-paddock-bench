@@ -1,0 +1,13 @@
+diff --git a/evctl/main.go b/evctl/main.go
+index 3f5b087..57b81d2 100644
+--- a/evctl/main.go
++++ b/evctl/main.go
+@@ -79,7 +79,7 @@ func list(args []string) {
+ 		fail(1, "the events API answered something that is not a list of events: "+err.Error())
+ 	}
+ 	for _, e := range listing.Events {
+-		if *only != "" && e.Type != *only {
++		if *only != "" && !strings.HasPrefix(e.Type, *only) {
+ 			continue
+ 		}
+ 		fmt.Printf("%s %s %s\n", e.ID, e.Type, e.Source)

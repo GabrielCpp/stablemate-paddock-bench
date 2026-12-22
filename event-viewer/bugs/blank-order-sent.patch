@@ -1,0 +1,16 @@
+diff --git a/evctl/main.go b/evctl/main.go
+index 3f5b087..7a5003c 100644
+--- a/evctl/main.go
++++ b/evctl/main.go
+@@ -90,10 +90,8 @@ func send(args []string) {
+ 	flags := flag.NewFlagSet("send", flag.ContinueOnError)
+ 	flags.SetOutput(io.Discard)
+ 	order := flags.String("order", "", "the id of the order placed")
+-	given := false
+ 	err := flags.Parse(args)
+-	flags.Visit(func(f *flag.Flag) { given = given || f.Name == "order" })
+-	if err != nil || !given {
++	if err != nil {
+ 		fail(2, "usage: evctl send --order ID")
+ 	}
+ 	bus := os.Getenv("EVCTL_BUS")

@@ -1,0 +1,13 @@
+diff --git a/web/src/lib/list.js b/web/src/lib/list.js
+index e52b6e1..a347e96 100644
+--- a/web/src/lib/list.js
++++ b/web/src/lib/list.js
+@@ -5,7 +5,7 @@ export const FLAGS_DOWN = "Details unavailable: the flag service can't be reache
+ export const first = { events: [], loaded: false, serverDown: false, detailUnavailable: false };
+ 
+ export function answered(state, body) {
+-  return { events: body.events ?? [], loaded: true, serverDown: false, detailUnavailable: Boolean(body.detailUnavailable) };
++  return { events: body.events ?? [], loaded: true, serverDown: state.serverDown, detailUnavailable: Boolean(body.detailUnavailable) };
+ }
+ 
+ export function failed(state) {

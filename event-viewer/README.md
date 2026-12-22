@@ -16,6 +16,7 @@ event-viewer asks whether a service book proves the outside services an app depe
 ## Tasks
 
 - `gold` checks the four committed books against the code, plays them on a stack of their own and scores the findings. It is the baseline, and the check that the stack still comes up. Like `catch-up`, its last step keeps the round in `out/running/` until the round is accepted.
+- `bugs` plays the three books on the sound app, then the scenarios on the app with one patch of `bugs/` at a time. Each patch breaks a promise of a manual the way a developer would by accident. Its headline gives the planted bugs caught at the manual's own use case, and the false alarms on the sound app.
 - `book-viewer` deletes the books, has the okf-book workflow write the viewer's book from the code, then plays it. Its headline gives the findings left in the written book.
 - `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs the okf-book catch-up after each. A shorter list must reach the viewer's book and evctl's, a refactor must rewrite no book, and a new flag must reach evctl's book alone. Its headline says whether each run did that, and what it cost. Its last step keeps the round in `out/running/` with the headline in `verdict.json`. Put an empty file named `ACCEPTED` in the round's folder and run `paddock resume event-viewer catch-up` to finish it.
 

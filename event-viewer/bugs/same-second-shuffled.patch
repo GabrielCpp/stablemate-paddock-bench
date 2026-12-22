@@ -1,0 +1,13 @@
+diff --git a/viewer/store.go b/viewer/store.go
+index 7f21434..ab2ba88 100644
+--- a/viewer/store.go
++++ b/viewer/store.go
+@@ -13,7 +13,7 @@ import (
+ 
+ const (
+ 	eventsPartition = "events"
+-	storedAtLayout  = "2006-01-02T15:04:05.000000000Z"
++	storedAtLayout  = "2006-01-02T15:04:05Z"
+ )
+ 
+ // DynamoStore keeps events in one DynamoDB table keyed by partition and stored time plus id.

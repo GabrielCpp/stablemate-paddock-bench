@@ -1,0 +1,11 @@
+diff --git a/web/src/lib/list.js b/web/src/lib/list.js
+index e52b6e1..9652c8a 100644
+--- a/web/src/lib/list.js
++++ b/web/src/lib/list.js
+@@ -13,5 +13,5 @@ export function failed(state) {
+ }
+ 
+ export function detailText(event) {
+-  return event.detail == null ? "…" : JSON.stringify(event.detail);
++  return event.detail == null ? "…" : String(event.detail);
+ }
