@@ -118,11 +118,13 @@ def assemble(run: Run, trial: Trial, root: Path) -> Path:
     app = copy_repo(run, APP, root)
     artifacts = copy_repo(run, "artifacts", root)
     put_book(run, artifacts, trial.story)
-    commit(artifacts, f"docs: the book before {trial.story.slug}")
     for rel in trial.story.app:
         (app / rel).unlink()
     sm.farrier_install(run, sm.stablemate_checkout(run), trial.name)(app)
     commit(app, f"chore: the service before {trial.story.slug}")
+    if ostler(run, root, f"stamp-{trial.name}", "book", "stamp", MODULE, "--app", str(app), "--audited"):
+        raise sm.TrialError(f"the book before {trial.story.slug} could not be marked as read against the service")
+    commit(artifacts, f"docs: the book before {trial.story.slug}")
     for rel in trial.story.app:
         target = app / rel
         target.parent.mkdir(parents=True, exist_ok=True)

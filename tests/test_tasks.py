@@ -117,7 +117,7 @@ def test_a_replay_round_hands_the_coder_each_story_before_it_is_built(tmp_path: 
 def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _, task = TASKS["claims-api/claims-api-qa"]
     rounds = next(step for step in task.steps if step.name == "trials").fn.__globals__["qa_round"]
-    monkeypatch.setattr(rounds.sm, "stablemate_checkout", lambda run: tmp_path)
+    monkeypatch.setattr(rounds.sm, "stablemate_checkout", lambda run: Path(runner.__file__).parents[2])
     monkeypatch.setattr(rounds.sm, "farrier_install", lambda *_: lambda repo: None)
 
     def lay(run):
@@ -131,7 +131,9 @@ def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp
             assert bool(files) == bool(trial.defect)
             assert all((app / rel).read_bytes() == (planted / rel).read_bytes() for rel in files)
             assert not list(root.rglob("defects*"))
+            book = root / "artifacts" / "services" / "claims_api" / "claims"
+            assert (book / "STAMPS").is_file(), "QA skips a book nobody marked as read against the code"
             history = subprocess.run(["git", "log", "--all", "--format=%B"], cwd=app, capture_output=True, text=True, check=True).stdout
             assert "defect" not in history.lower() and trial.name not in history.split()
 
-    play(tmp_path, "claims-api/claims-api-qa", (Step("lay", lay),))
+    play(tmp_path, "claims-api/claims-api-qa", (task.steps[0], Step("lay", lay)))
