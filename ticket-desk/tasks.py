@@ -65,7 +65,10 @@ def _stack_answers(run: Run) -> None:
 def _strip_markdown_book(run: Run) -> None:
     artifacts = run.repos["artifacts"]
     shutil.rmtree(artifacts / "docs" / "services")
-    sm.git("add", "-A", "--", "docs/services", cwd=artifacts)
+    for book in sorted((artifacts / "services").glob("*/*")):
+        if book.name != "systems":
+            shutil.rmtree(book)
+    sm.git("add", "-A", "--", "docs/services", "services", cwd=artifacts)
     if run.inputs.get("owners"):
         for book in sorted((Path(__file__).parent / "books" / "services").glob("*/*")):
             if book.name != str(run.inputs["service"]):
