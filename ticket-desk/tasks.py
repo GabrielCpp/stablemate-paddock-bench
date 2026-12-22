@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import time
@@ -13,7 +14,11 @@ from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
 from paddock.tasks import tree
 
+HERE = Path(__file__).resolve().parent
+
 APP_URL = "http://localhost:5173/"
+
+ELEMENTS = re.compile(r"^services\.\S+: (?P<elements>\d+) elements?, \d+ broken$", re.MULTILINE)
 
 REPOS = {
     "customer-ui": "gamma",
@@ -42,13 +47,9 @@ def _book(run: Run) -> list[str]:
     return [*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "ostler", "book"]
 
 
-def _kinds(index: Path) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    if index.is_file():
-        for line in index.read_text(encoding="utf-8").splitlines():
-            kind = line.split("\t", 1)[0]
-            counts[kind] = counts.get(kind, 0) + 1
-    return counts
+def _elements(check_log: Path) -> int | None:
+    told = ELEMENTS.search(check_log.read_text(encoding="utf-8"))
+    return int(told["elements"]) if told else None
 
 
 def _read(run: Run, step_name: str, file_name: str) -> dict[str, object]:
@@ -69,11 +70,6 @@ def _strip_markdown_book(run: Run) -> None:
         if book.name != "systems":
             shutil.rmtree(book)
     sm.git("add", "-A", "--", "docs/services", "services", cwd=artifacts)
-    if run.inputs.get("owners"):
-        for book in sorted((Path(__file__).parent / "books" / "services").glob("*/*")):
-            if book.name != str(run.inputs["service"]):
-                shutil.copytree(book, artifacts / "services" / REPOS[book.name] / book.name, ignore=shutil.ignore_patterns("__pycache__", "results"))
-        sm.git("add", "-A", "--", "services", cwd=artifacts)
     sm.git("-c", "user.name=bench", "-c", "user.email=bench@example.com", "commit", "--quiet", "--no-verify", "--amend",
            "-m", "chore: start from the artifacts with no service book", cwd=artifacts)
     sm.git("reflog", "expire", "--expire=now", "--all", cwd=artifacts)
@@ -106,7 +102,7 @@ def _write_book(run: Run) -> None:
     done = run.cli(
         *sm.uv_run(sm.stablemate_checkout(run), "workhorse-workflows"),
         "workhorse-okf-book", "run", "python_book",
-        "--run-id", run.name.run_id(service, *(("owned",) if run.inputs.get("owners") else ())),
+        "--run-id", run.name.run_id(service),
         "--profile", str(run.inputs["profile"]), "--runs-dir", str(run.artifacts / "runs"), "--config", str(started.config),
         "--params", json.dumps({"service": service, "kind": run.inputs["kind"], "source_folder": run.inputs["source_folder"], "repo_dir": str(code)}),
         cwd=code,
@@ -134,10 +130,17 @@ def _judge(run: Run) -> None:
         "missing_exit": missing.returncode,
         "run_exit": next((code for code in exits if code), 0),
         "run_exits": exits,
-        "kinds": _kinds(artifacts / "services" / str(run.inputs["repo"]) / service / "index.tsv"),
+        "elements": _elements(check.log),
         "code_touched": sm.git("status", "--porcelain", cwd=code).strip(),
     }
     (run.artifacts / "judgement.json").write_text(json.dumps(judged, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def _key_reads(run_dir: Path) -> list[str]:
+    """The archived files of this run that name the reference books or the Markdown books taken out of the stage."""
+    marks = [f"{HERE.name}/{name}".encode() for name in ("books/services", "bench/artifacts/docs/services")]
+    return [path.relative_to(run_dir).as_posix() for path in sorted(run_dir.rglob("*"))
+            if path.is_file() and not path.is_symlink() and any(mark in path.read_bytes() for mark in marks)]
 
 
 def _flow_score(run: Run) -> Score:
@@ -150,14 +153,15 @@ def _flow_score(run: Run) -> Score:
     lines = [*fx.flow_cost_lines(flows), *([fx.quota_line(share)] if share is not None else [])] if found else []
     usd = sum(float(str(row["usd"])) for row in flows)
     cost = f"${usd:.2f}, {spent.get('minutes', 0):.0f} min" if found else "cost: the launch left no run dir"
-    kinds = judged.get("kinds") or {}
-    listed = ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items())) or "no index"
+    count = judged.get("elements")
+    listed = f"{count} elements" if count is not None else "no element count"
     exits = judged.get("run_exits") or []
     if len(set(exits)) > 1:
         lines.append(f"play exits differ: {', '.join(str(code) for code in exits)}")
     return Score(
         headline=f"check {gates['check']}, missing {gates['missing']}, run {gates['run']}, {listed}, {cost}",
         detail=tuple(lines),
+        caveats=tuple(f"the round read the reference books: {name}" for name in (_key_reads(found[-1]) if found else [])),
         data={"judged": judged, "spent": spent, "flows": flows, "quota": share},
     )
 
@@ -171,15 +175,14 @@ BOOKS = {
 }
 
 FLOWS = {
-    **{name: (*row, "claude", False) for name, row in BOOKS.items()},
-    "book-flow-codex": (*BOOKS["book-flow"], "codex", False),
-    "book-flow-ticket-codex": (*BOOKS["book-flow-ticket"], "codex", False),
-    "book-flow-mobile-gateway-owned": (*BOOKS["book-flow-mobile-gateway"], "claude", True),
+    **{name: (*row, "claude") for name, row in BOOKS.items()},
+    "book-flow-codex": (*BOOKS["book-flow"], "codex"),
+    "book-flow-ticket-codex": (*BOOKS["book-flow-ticket"], "codex"),
 }
 
-for _task, (_service, _kind, _repo, _folder, _profile, _owners) in FLOWS.items():
+for _task, (_service, _kind, _repo, _folder, _profile) in FLOWS.items():
     task(name=_task, config={"default_cli": _profile}, lock="ticket-desk-stack",
-         inputs={"service": _service, "kind": _kind, "repo": _repo, "source_folder": _folder, "owners": _owners, "profile": _profile})
+         inputs={"service": _service, "kind": _kind, "repo": _repo, "source_folder": _folder, "profile": _profile})
 
     @step(name="pin_config")
     def pin_config_flow(run: Run) -> None:
