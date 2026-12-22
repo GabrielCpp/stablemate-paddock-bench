@@ -1,0 +1,1 @@
+TicketsTable  853b3aaf  00e5494  tf/dynamodb.tf::aws_dynamodb_table.table
