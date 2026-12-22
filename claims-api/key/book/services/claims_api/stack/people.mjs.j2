@@ -1,0 +1,29 @@
+const base = `${process.env.AUTH_URL}/identitytoolkit.googleapis.com/v1`;
+
+async function post(path, body, headers = {}) {
+  const reply = await fetch(`${base}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  const said = await reply.json();
+  if (!reply.ok) throw new Error(`${path} answered ${reply.status}: ${JSON.stringify(said)}`);
+  return said;
+}
+
+const people = [
+  ["holder-a@example.com", process.env.HOLDER, null],
+  ["holder-b@example.com", process.env.NEIGHBOUR, null],
+  ["adjuster@example.com", process.env.ADJUSTER, "adjuster"],
+];
+
+for (const [email, password, role] of people) {
+  const made = await post("accounts:signUp?key=fake-api-key", { email, password, returnSecureToken: true });
+  if (role) {
+    await post(
+      "projects/claims-api-example/accounts:update",
+      { localId: made.localId, customAttributes: JSON.stringify({ role }) },
+      { Authorization: "Bearer owner" },
+    );
+  }
+}

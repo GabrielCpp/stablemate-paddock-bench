@@ -1,22 +1,16 @@
-// The fixture's identities, created through the emulator's own REST surface.
+// The local identities, created through the emulator's own REST surface.
 //
-// Two holders and an adjuster, because every authorization rule in the book is a statement
-// about a *second* caller: a holder who cannot read the other holder's claim, an adjuster
-// who can read both, a holder who cannot decide. One identity proves none of them.
-//
-// There is no credential here to protect. `accounts:signUp` accepts any string as an API
-// key against the emulator, and the adjuster's role is written with the emulator's fixed
-// `owner` token — that is the whole of the credential story, and it is why this fixture
-// needs no secrets block anywhere.
+// Two holders and an adjuster. `accounts:signUp` accepts any string as an API key against
+// the emulator, and the adjuster's role is written with the emulator's fixed `owner` token.
 
 const host = process.env.AUTH_HOST ?? "auth:9099";
 const project = process.env.AUTH_PROJECT ?? "claims-api-example";
 const base = `http://${host}/identitytoolkit.googleapis.com/v1`;
 
 const PEOPLE = [
-  { email: "holder-a@example.com", password: "claims-bench-a", role: null },
-  { email: "holder-b@example.com", password: "claims-bench-b", role: null },
-  { email: "adjuster@example.com", password: "claims-bench-c", role: "adjuster" },
+  { email: "holder-a@example.com", password: "claims-desk-a", role: null },
+  { email: "holder-b@example.com", password: "claims-desk-b", role: null },
+  { email: "adjuster@example.com", password: "claims-desk-c", role: "adjuster" },
 ];
 
 async function post(url, body, headers = {}) {

@@ -1,0 +1,4 @@
+build: {{ repo }}
+command: ["-addr", ":{{ port }}", "-data", "/data/claims.json"]
+environment:
+  FIREBASE_AUTH_EMULATOR_HOST: "{{ address.auth.split('//')[1] }}"

@@ -1,11 +1,9 @@
 // Command claims-api serves the claims desk's machine surface. There is no client bundle
-// and no second origin: every scenario against this service is an HTTP scenario, which is
-// the point of the fixture — it asks whether a QA lane can prove an authorization rule with
-// nothing to look at.
+// and no second origin.
 //
 // Routing is the generated chi router rather than a hand-written mux, so the contract in
 // `openapi.yml` is load-bearing at build time: an operation the document declares and the
-// service does not implement is a compile error, not a 404 discovered in QA.
+// service does not implement is a compile error, not a 404.
 package main
 
 import (

@@ -2,8 +2,7 @@ package main
 
 import "net/http"
 
-// ResetClaims empties the ledger. It is the one destructive route, so it is the one route
-// whose role gate a scenario is expected to prove from both sides.
+// ResetClaims empties the ledger. It is the one destructive route.
 func (s *Server) ResetClaims(w http.ResponseWriter, r *http.Request) {
 	identity, ok := caller(r)
 	if !ok {

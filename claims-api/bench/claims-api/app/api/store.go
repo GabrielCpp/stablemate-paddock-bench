@@ -83,8 +83,7 @@ func (s *Store) Write(ledger Ledger) error {
 }
 
 // NextClaimID mints the next claim address and advances the counter on the ledger it is
-// given. The address is derived rather than random so a scenario can name the claim it is
-// about to create before it creates it.
+// given.
 func NextClaimID(ledger *Ledger) string {
 	id := fmt.Sprintf("cl-%d", ledger.NextID)
 	ledger.NextID++

@@ -1,10 +1,8 @@
-# One image, one process, one port. There is no web bundle to build — the claims desk has
-# no browser surface, which is the fixture's whole reason to exist.
+# One image, one process, one port. There is no web bundle to build, because the claims desk
+# has no browser surface.
 #
-# `go mod download` runs on its own layer from `go.mod`/`go.sum` alone so a defect variant,
-# which only ever rewrites one source file, rebuilds the compile and not the dependency
-# fetch. The Firebase Admin SDK is the one real third-party dependency tree in any of these
-# fixtures, and re-downloading it per trial would cost more than the trial.
+# `go mod download` runs on its own layer from `go.mod` and `go.sum` alone, so a change to one
+# source file rebuilds the compile and not the dependency fetch.
 
 FROM golang:1.25-alpine AS api
 WORKDIR /src

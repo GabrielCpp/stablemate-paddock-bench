@@ -2,24 +2,27 @@
 
 ## Goal
 
-claims-api asks what the QA lane can still check when an app has no screen. Its Python book is in `bench/artifacts/services/claims_api`. It plays the eight use cases of the manual in `bench/artifacts/systems/claims-desk`. A trial plants one seeded defect in the app, and the score says whether QA caught it.
+claims-api asks whether QA catches a behaviour that breaks its story, on a service with no screen. A trial hands QA one story whose code holds one planted defect. The score says how many defects QA caught, and how often it sent back a story with nothing wrong.
 
 ## Stack
 
 - One Go HTTP service in `bench/claims-api/app`, built by the `Dockerfile` and run by `compose.yml`.
 - Sign-in in `bench/claims-api/auth`.
-- Stories in `bench/claims-api/stories`, and docs in `bench/claims-api/docs`.
+- Three stories in `bench/artifacts/epics/0001-claims-desk`: `claims-crud`, `claims-tenancy` and `claims-adjudication`.
 
 ## The answer key
 
-`bench/claims-api/defects.yml` lists nine defects, C1 to C9. Each names the book obligation it breaks and the route QA should catch it by. `bench/claims-api/defects/<id>/` holds the files a trial copies over the app to plant that defect. Every defect builds, serves and answers, so only a check of the behaviour can catch it.
+`key/` holds what QA must not see, so it stays outside `bench/`.
+
+- `defects.yml` lists nine defects, C1 to C9. Each names the story it breaks, why it is wrong, and the journey of the book that shows it.
+- `defects/<id>/` holds the files a trial copies over the app to plant that defect. Every defect builds, serves and answers, so only a check of the behaviour can catch it.
+- `book/` is the service's whole book. `stories.yml` says which parts of the app and of the book each story adds. A trial starts from the book as it stood before its story.
+
+A trial runs in a folder outside this repository. A trial whose agent still read `key/` counts as spoiled, not as caught.
 
 ## Tasks
 
-- `claims-api-qa` runs QA once per seeded defect and scores each as caught or missed.
-
-## State
-
-`tasks.py` does not load. It imports `paddock.tasks.frozenapp`, which stablemate removed on 2026-11-13 with the markdown book format. The fixture and its answer key are intact. The task needs a new round written against Python books.
-
-The Python book catches all nine defects when it is played by hand. Copy the files of one defect over the app, then run `ostler book run services.claims_api.api`. Each defect turns a use case red, and the untouched app plays with no finding.
+- `claims-api-key` spends no model money. It plays the book on the clean service and on each defect, and takes about twenty minutes. Run it after any change to the app, the book or a defect.
+- `claims-api-qa` runs QA on the three clean stories and on the nine defects, on opencode. A model then decides whether what QA reported is the planted defect.
+- `claims-api-qa-claude` and `claims-api-qa-codex` run the same trials on Claude and on Codex.
+- `claims-api-probe-claude` runs one clean story and one defect of the same story. Run it first.

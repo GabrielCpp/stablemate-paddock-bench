@@ -1,0 +1,73 @@
+defects:
+  - id: C1
+    story: claims-crud
+    path: app/api/authz.go
+    element: SubmitClaim
+    journey: OnlyAKnownCallerFiles
+    why: >
+      A request with no Authorization header is served as an anonymous holder. The story says it
+      must answer 401.
+  - id: C2
+    story: claims-crud
+    path: app/api/authz.go
+    element: SubmitClaim
+    journey: OnlyAKnownCallerFiles
+    why: >
+      A token past its expiry is accepted. The story says it must answer 401. A token of another
+      project is still refused.
+  - id: C3
+    story: claims-tenancy
+    path: app/api/scope.go
+    element: ListClaims
+    journey: AHolderSeesOnlyTheirOwnClaims
+    why: >
+      The list shows a holder every claim filed on a policy they have also filed on, so one
+      holder reads another holder's claim. It shows only with two holders on one policy.
+  - id: C4
+    story: claims-adjudication
+    path: app/api/decide.go
+    element: DecideClaim
+    journey: OnlyAnAdjusterDecides
+    why: >
+      The role is checked after the claim is looked up. A holder who decides a claim that does
+      not exist gets 404 where the story says 403, so a holder can learn which claims exist.
+  - id: C5
+    story: claims-crud
+    path: app/api/submit.go
+    element: SubmitClaim
+    journey: AHolderFilesAClaim
+    why: >
+      The accepted claim comes back with the fields holderUid and amountCents. The contract
+      names them holder_uid and amount_cents.
+  - id: C6
+    story: claims-crud
+    path: app/api/submit.go
+    element: SubmitClaim
+    journey: AClaimIsFiledOnce
+    why: >
+      A second filing of the same claim updates the first and answers 201. The story says it
+      must answer 409 and write nothing.
+  - id: C7
+    story: claims-adjudication
+    path: app/api/decide.go
+    element: DecideClaim
+    journey: ADecisionNamesTheVersionItRead
+    why: >
+      A decision that quotes an old version is applied. The story says it must answer 409, so
+      one adjuster overwrites another without knowing.
+  - id: C8
+    story: claims-adjudication
+    path: app/api/decide.go
+    element: DecideClaim
+    journey: ADecisionSurvivesARestart
+    why: >
+      A decision is kept in memory and never reaches the ledger file. The claim is Submitted at
+      version 1 again after the service restarts.
+  - id: C9
+    story: claims-crud
+    path: app/api/authz.go
+    element: SubmitClaim
+    journey: OnlyAKnownCallerFiles
+    why: >
+      The 401 answer quotes the token it refused. The story says no refusal repeats anything of
+      the credential.

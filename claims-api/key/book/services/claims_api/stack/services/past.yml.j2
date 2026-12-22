@@ -1,0 +1,7 @@
+image: node:22-alpine3.21
+volumes:
+  - {{ dir }}/past.mjs:/past.mjs:ro
+environment:
+  PORT: "{{ port }}"
+  AUTH_URL: 'http://auth:{{ address.auth.split(":")[-1] }}'
+command: ["node", "/past.mjs"]

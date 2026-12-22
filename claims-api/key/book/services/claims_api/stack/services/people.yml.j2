@@ -1,0 +1,9 @@
+image: node:22-alpine3.21
+volumes:
+  - {{ dir }}/people.mjs:/people.mjs:ro
+environment:
+  AUTH_URL: 'http://auth:{{ address.auth.split(":")[-1] }}'
+  HOLDER: "{{ secret.holder }}"
+  NEIGHBOUR: "{{ secret.neighbour }}"
+  ADJUSTER: "{{ secret.adjuster }}"
+command: ["node", "/people.mjs"]

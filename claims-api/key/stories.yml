@@ -1,0 +1,47 @@
+stories:
+- slug: claims-crud
+  id: CLAI-01KZH7X2Y5C8VNQ0J3RTB6MFAW
+  app:
+  - app/api/go.mod
+  - app/api/go.sum
+  - app/api/Makefile
+  - app/api/openapi.yml
+  - app/api/gen/types.gen.go
+  - app/api/gen/server.gen.go
+  - app/api/main.go
+  - app/api/store.go
+  - app/api/authz.go
+  - app/api/service.go
+  - app/api/submit.go
+  - app/api/reset.go
+  - Dockerfile
+  - .dockerignore
+  - compose.yml
+  - auth/Dockerfile
+  - auth/firebase.json
+  - auth/.firebaserc
+  - auth/seed.mjs
+  book:
+  - services/claims_api/claims/model/claims.py
+  - services/claims_api/claims/shared/auth.py
+  - services/claims_api/claims/submit.py
+  - services/claims_api/claims/reset.py
+  - services/claims_api/claims/health.py
+  - services/claims_api/claims/proving/fixtures.py
+  - services/claims_api/claims/proving/filing.py
+- slug: claims-tenancy
+  id: CLAI-01KZH7XKD9E7WPRB5S2NGV4HTZ
+  app:
+  - app/api/scope.go
+  - app/api/list.go
+  - app/api/get.go
+  book:
+  - services/claims_api/claims/read.py
+  - services/claims_api/claims/proving/reading.py
+- slug: claims-adjudication
+  id: CLAI-01KZH7Y4F2G6XQSC7T3PHW5JVB
+  app:
+  - app/api/decide.go
+  book:
+  - services/claims_api/claims/decide.py
+  - services/claims_api/claims/proving/deciding.py

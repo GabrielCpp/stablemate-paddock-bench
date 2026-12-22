@@ -1,0 +1,22 @@
+generates: [holder, neighbour, adjuster]
+accounts:
+  holder: holder-a@example.com
+  neighbour: holder-b@example.com
+  adjuster: adjuster@example.com
+  latecomer: holder-a@example.com
+services:
+  auth:
+    about: the Firebase Auth emulator, standing in for the sign-in service
+    address: auth
+  people:
+    about: signs up two holders and an adjuster, because no operation of the service makes accounts
+    once: true
+    needs: [auth]
+  past:
+    about: signs a person in and moves the token two hours back, because no play can wait for a token to run out
+    address: past
+    needs: [auth, people]
+  api:
+    about: the claims API, built from this checkout
+    address: api
+    needs: [auth, people]

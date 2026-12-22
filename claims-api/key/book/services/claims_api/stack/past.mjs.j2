@@ -1,0 +1,26 @@
+import http from "node:http";
+
+const signIn = `${process.env.AUTH_URL}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`;
+
+function twoHoursAgo(token) {
+  const [head, body, signature] = token.split(".");
+  const claims = JSON.parse(Buffer.from(body, "base64url").toString());
+  for (const name of ["iat", "exp", "auth_time"]) claims[name] -= 7200;
+  return [head, Buffer.from(JSON.stringify(claims)).toString("base64url"), signature].join(".");
+}
+
+http
+  .createServer(async (request, reply) => {
+    if (request.method !== "POST") return reply.end("ok");
+    let text = "";
+    for await (const part of request) text += part;
+    const said = await fetch(signIn, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...JSON.parse(text), returnSecureToken: true }),
+    });
+    const body = await said.json();
+    reply.writeHead(said.status, { "Content-Type": "application/json" });
+    reply.end(JSON.stringify(said.ok ? { idToken: twoHoursAgo(body.idToken) } : body));
+  })
+  .listen(Number(process.env.PORT));

@@ -1,30 +1,56 @@
-"""claims-api — what does the QA lane have left to hold on to when there is no screen?"""
+"""claims-api: does QA catch a behaviour that breaks its story, on a service with no screen?
+
+`claims-api-key` spends no model money. It proves the answer key: the book is green on the clean
+service and red on each planted defect. The other tasks run QA on the same defects.
+"""
 
 from __future__ import annotations
 
+import qa_round
 from paddock import Run, Score, score, step, task
-from paddock.tasks import frozenapp as pd
 from paddock.tasks import stablemate as sm
 
-task(name="claims-api-qa")
-
-FIXTURE = pd.Fixture(
-    app="data",
-    repo_dir="claims-api",
-    leverage=("obligations", "journeys", "sensitivity"),
-)
+PROBE = ["clean-claims-tenancy", "C3"]
 
 
-@step()
 def pin_config(run: Run) -> None:
     sm.pin_config(run)
 
 
-@step()
 def trials(run: Run) -> None:
-    pd.run_round(run, FIXTURE)
+    qa_round.run_round(run)
+
+
+def match(run: Run) -> None:
+    qa_round.match_findings(run, cli="claude", model="claude-sonnet-5-5", effort="medium")
+
+
+def grade(run: Run) -> Score:
+    return qa_round.score_round(run)
+
+
+task(name="claims-api-key")
+step()(pin_config)
+
+
+@step()
+def prove(run: Run) -> None:
+    qa_round.prove_key(run)
 
 
 @score()
-def grade(run: Run) -> Score:
-    return pd.score_round(run, FIXTURE)
+def key_holds(run: Run) -> Score:
+    return qa_round.score_key(run)
+
+
+for name, cli, only in (
+    ("claims-api-qa", "opencode", []),
+    ("claims-api-qa-claude", "claude", []),
+    ("claims-api-qa-codex", "codex", []),
+    ("claims-api-probe-claude", "claude", PROBE),
+):
+    task(name=name, config={"default_cli": cli}, inputs={"only": only})
+    step()(pin_config)
+    step()(trials)
+    step()(match)
+    score()(grade)
