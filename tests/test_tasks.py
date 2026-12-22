@@ -110,8 +110,11 @@ def test_a_replay_round_hands_the_coder_each_story_before_it_is_built(tmp_path: 
             desk = replay.checkout(run, fixture, pin, "story", run.workdir(pin.story) / "desk", lambda repo: None)
             assert list((desk / "artifacts").glob(f"epics/*/stories/{pin.story}/story.md"))
             assert not any(built[pin.story] in path.read_text() for path in (desk / "expense-split").rglob("*.go"))
+            stamps = desk / "artifacts" / "services" / "expense_split" / "api" / "STAMPS"
+            assert stamps.is_file(), "QA skips a book nobody marked as read against the code"
+            assert stamps.read_text().strip()
 
-    play(tmp_path, "expense-split/expense-split", (task.steps[0], Step("lay", lay)))
+    play(tmp_path, "expense-split/expense-split", (*task.steps[:-1], Step("lay", lay)))
 
 
 def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

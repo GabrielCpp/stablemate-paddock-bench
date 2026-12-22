@@ -6,10 +6,12 @@ There is no answer key. The score is the laps, the escalations, the exits and th
 from __future__ import annotations
 
 from paddock import Run, Score, score, step, task
-from paddock.tasks import replay
+from paddock.tasks import replay, tree
 from paddock.tasks import stablemate as sm
 
 APP = "expense-split"
+BOOK = "services.expense_split.api"
+WHO = ("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com")
 STORIES = {"expense-list": "BENC-01KYX0D5FR0Z0FWH31XRVF3QT0", "balance-settlement": "BENC-01KYX0KQZJ1W3B35EVBW6602BA"}
 
 FIXTURE = replay.Fixture(
@@ -23,6 +25,16 @@ FIXTURE = replay.Fixture(
 
 def pin_config(run: Run) -> None:
     sm.pin_config(run)
+
+
+def stamp_book(run: Run) -> None:
+    """Mark the committed book as read against the staged service, because QA skips a book nobody read."""
+    app, artifacts = run.repos[APP], run.repos["artifacts"]
+    launch = tree.launch(run, run.stage)
+    run.cli(*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "ostler", "book", "stamp", BOOK, "--app", str(app), "--audited",
+            cwd=app, env=launch.env, log_name="stamp", timeout=300, check=True)
+    sm.git("add", "--all", cwd=artifacts)
+    sm.git(*WHO, "commit", "--quiet", "--message", "docs: mark the book as read against the service", cwd=artifacts)
 
 
 def trials(run: Run) -> None:
@@ -41,5 +53,6 @@ for name, cli, only in (
 ):
     task(name=name, config={"default_cli": cli}, inputs={"stories": only})
     step()(pin_config)
+    step()(stamp_book)
     step()(trials)
     score()(grade)
