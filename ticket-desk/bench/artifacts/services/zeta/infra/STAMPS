@@ -1,1 +1,4 @@
-TicketsTable  853b3aaf  00e5494  tf/dynamodb.tf::aws_dynamodb_table.table
+TicketsTable      853b3aaf  37a6a5e  tf/dynamodb.tf::aws_dynamodb_table.table
+ArticlesTable     853b3aaf  37a6a5e  tf/dynamodb.tf::aws_dynamodb_table.table
+AssetsTable       853b3aaf  37a6a5e  tf/dynamodb.tf::aws_dynamodb_table.table
+AttachmentsTable  853b3aaf  37a6a5e  tf/dynamodb.tf::aws_dynamodb_table.table

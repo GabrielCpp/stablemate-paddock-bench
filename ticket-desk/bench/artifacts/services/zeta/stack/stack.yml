@@ -124,3 +124,5 @@ queues:
 
 accounts:
   customer: dana@example.com
+  another customer: casey@example.com
+  agent: alex@example.com

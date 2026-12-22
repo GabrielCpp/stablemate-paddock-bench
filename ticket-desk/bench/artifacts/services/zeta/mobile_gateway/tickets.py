@@ -3,8 +3,12 @@ from __future__ import annotations
 from typing import assert_never
 
 from ostler.servicebook import Answer, Endpoint, Field, From, Listed, Opaque
-from services.third_party.company_sign_in.actors import customer
+from services.third_party.company_sign_in.actors import colleague, customer
+from services.zeta.mobile_gateway.answers import ForgedToken, NoCredentials, NotAllowed, NotFound
+from services.zeta.mobile_gateway.files import attachment
 from services.zeta.mobile_gateway.home import article, card
+from services.zeta.shared.caller import BadToken, CheckCaller, NoToken, SignedIn
+from services.zeta.ticket.finding import Found, NoTicket, NotYours, OpenToReader
 from services.zeta.ticket.model.tickets import Ticket
 from services.zeta.ticket.tickets import NoTitle, Opened, OpenTicket
 
@@ -18,12 +22,22 @@ class ListTickets(Endpoint):
     """Lists the tickets of a person as the phone shows them."""
 
     route = "GET /v1/tickets"
-    by = customer
-    headers = {"Authorization": customer}
+    by = (customer, colleague)
+    headers = {"Authorization": CheckCaller.token}
     takes = {"page_size": Field(int, required=False), "page_token": Field(str, required=False)}
+    caller: CheckCaller.Outcome = From(CheckCaller)
     source = "mobile-gateway/service/service.go::ListMyTickets"
 
-    def result(self) -> Tickets:
+    def result(self) -> Tickets | NoCredentials | ForgedToken:
+        match self.caller:
+            case NoToken():
+                return NoCredentials()
+            case BadToken():
+                return ForgedToken()
+            case SignedIn():
+                pass
+            case _:
+                assert_never(self.caller)
         return Tickets(tickets=Listed(card), nextPageToken=Field(str))
 
 
@@ -36,11 +50,21 @@ class SuggestArticles(Endpoint):
 
     route = "GET /v1/articles:suggest"
     by = customer
-    headers = {"Authorization": customer}
+    headers = {"Authorization": CheckCaller.token}
     takes = {"title": Field(str), "category": Field(str, required=False)}
+    caller: CheckCaller.Outcome = From(CheckCaller)
     source = "mobile-gateway/service/service.go::SuggestArticles"
 
-    def result(self) -> Suggested:
+    def result(self) -> Suggested | NoCredentials | ForgedToken:
+        match self.caller:
+            case NoToken():
+                return NoCredentials()
+            case BadToken():
+                return ForgedToken()
+            case SignedIn():
+                pass
+            case _:
+                assert_never(self.caller)
         return Suggested(articles=Listed(article))
 
 
@@ -58,12 +82,22 @@ class FileTicket(Endpoint):
 
     route = "POST /v1/tickets"
     by = customer
-    headers = {"Authorization": customer}
+    headers = {"Authorization": CheckCaller.token}
     takes = {"title": OpenTicket.title, "description": Ticket.description, "category": Field(str), "priority": Field(str)}
+    caller: CheckCaller.Outcome = From(CheckCaller)
     opened: OpenTicket.Outcome = From(OpenTicket, code="mobile-gateway/service/service.go::CreateTicket")
     source = "mobile-gateway/service/service.go::CreateTicket"
 
-    def result(self) -> TicketFiled | TitleMissing:
+    def result(self) -> TicketFiled | TitleMissing | NoCredentials | ForgedToken:
+        match self.caller:
+            case NoToken():
+                return NoCredentials()
+            case BadToken():
+                return ForgedToken()
+            case SignedIn():
+                pass
+            case _:
+                assert_never(self.caller)
         match self.opened:
             case NoTitle():
                 return TitleMissing()
@@ -71,6 +105,12 @@ class FileTicket(Endpoint):
                 return TicketFiled(ticket=card, suggestions=Listed(article))
             case _:
                 assert_never(self.opened)
+
+
+remark = {
+    "id": Opaque(why="the service makes it"), "authorName": Field(str), "body": Field(str), "mine": Field(bool),
+    "attachments": Listed(attachment), "createdAt": Opaque(why="the service reads its own clock"),
+}
 
 
 class TicketShown(Answer, code=200):
@@ -88,14 +128,33 @@ class TicketShown(Answer, code=200):
 class ReadTicket(Endpoint):
     """Gives one ticket with its comments, its devices and its deadlines."""
 
-    route = "GET /v1/tickets/{id}"
+    route = "GET /v1/tickets/{ticket_id}"
     by = customer
-    headers = {"Authorization": customer}
-    takes = {"id": Field(str)}
+    headers = {"Authorization": CheckCaller.token}
+    takes = {"ticket_id": Ticket.id}
+    caller: CheckCaller.Outcome = From(CheckCaller)
+    found: OpenToReader.Outcome = From(OpenToReader, code="ticket/service/service.go::Get")
     source = "mobile-gateway/service/service.go::GetTicketDetail"
 
-    def result(self) -> TicketShown:
-        return TicketShown(
-            ticket=card, description=Field(str), assigneeName=Field(str), comments=Listed(Opaque(dict)),
-            attachments=Listed(Opaque(dict)), sla=Opaque(dict, why="the clock moves it"), assets=Listed(Opaque(dict)),
-            canComment=Field(bool), canReopen=Field(bool))
+    def result(self) -> TicketShown | NotFound | NotAllowed | NoCredentials | ForgedToken:
+        match self.caller:
+            case NoToken():
+                return NoCredentials()
+            case BadToken():
+                return ForgedToken()
+            case SignedIn():
+                pass
+            case _:
+                assert_never(self.caller)
+        match self.found:
+            case NoTicket():
+                return NotFound()
+            case NotYours():
+                return NotAllowed()
+            case Found():
+                return TicketShown(
+                    ticket=card, description=Field(str), assigneeName=Field(str), comments=Listed(remark),
+                    attachments=Listed(attachment), sla=Opaque(dict, why="the clock moves it"),
+                    assets=Listed(Opaque(dict)), canComment=Field(bool), canReopen=Field(bool))
+            case _:
+                assert_never(self.found)
