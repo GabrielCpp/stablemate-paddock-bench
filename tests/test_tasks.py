@@ -140,3 +140,18 @@ def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp
             assert "defect" not in history.lower() and trial.name not in history.split()
 
     play(tmp_path, "claims-api/claims-api-qa", (task.steps[0], Step("lay", lay)))
+
+
+def test_the_map_checks_fail_every_request_on_the_untouched_program_and_accept_its_map(tmp_path: Path):
+    _, task = TASKS["map-generator/map-generator"]
+    known = task.steps[0].fn.__globals__
+    checks, asked = known["checks"], [row["name"] for row in known["requests_file"]()["requests"]]
+
+    def look(run):
+        app = run.repos["map-generator"]
+        told = checks.behaviour(app, app, run.workdir("checks"), asked)
+        assert {name for name, wrong in told.items() if not wrong} == {"unchanged"}
+        assert set(told) == {"unchanged", *asked}
+        assert not checks.crossed(app)
+
+    play(tmp_path, "map-generator/map-generator", (Step("look", look),))
