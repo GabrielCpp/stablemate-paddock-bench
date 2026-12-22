@@ -8,6 +8,7 @@ map-generator asks what is left of a good design after several small changes, wh
 
 - A Python program in `bench/map-generator` that draws a random map as a PNG file.
 - Its design pages in `bench/artifacts/services/map_generator/systems`. They name the parts, their interfaces and five invariants.
+- Its service book in `bench/artifacts/services/map_generator/mapgen`, with the stack it plays on. It plays the seven use cases of the manual and reads the PNG each one writes. `tasks.py` leaves the book out of every session, because a book tells a session how the program behaves.
 
 ## The answer key
 

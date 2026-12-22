@@ -1,0 +1,18 @@
+build:
+  context: {{ repo }}
+  dockerfile_inline: |
+    FROM python:3.12.3-slim
+    COPY mapgen /src/mapgen
+    COPY --chmod=755 <<LAUNCHER /usr/local/bin/mapgen
+    #!/usr/local/bin/python3
+    import atexit, subprocess, sys
+    sys.path.insert(0, "/src")
+    atexit.register(subprocess.run, ["chmod", "-R", "a+rwX", "/work"])
+    from mapgen.app.generate_command import main
+    sys.exit(main())
+    LAUNCHER
+    ENV COLUMNS=80
+    WORKDIR /work
+    ENTRYPOINT ["mapgen"]
+volumes:
+  - {{ dir }}/work:/work

@@ -1,0 +1,7 @@
+folders:
+  work: {of: mapgen, at: "{dir}/work"}
+
+services:
+  mapgen:
+    about: the program, run one command at a time in the folder the pictures go to
+    program: true

@@ -61,6 +61,10 @@ def rows_of(run: Run) -> list[dict[str, Any]]:
     return json.loads(ledger(run).read_text(encoding="utf-8")) if ledger(run).is_file() else []
 
 
+BOOK = ("mapgen", "stack", "shared")
+"""The folders of the service book, which no session sees: it plays the program and would tell a session what to build."""
+
+
 def workspace(run: Run) -> Path:
     """The two repositories in a folder outside this checkout, so that no parent folder of a session holds the key."""
     kept = tree.round_dir(run, "changes") / "workspace"
@@ -68,7 +72,8 @@ def workspace(run: Run) -> Path:
         return Path(kept.read_text(encoding="utf-8"))
     root = Path(tempfile.mkdtemp(prefix="mapgen-"))
     for name in (APP, "artifacts"):
-        shutil.copytree(run.repos[name], root / name, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+        left_out = (".git", "__pycache__", ".venv", *(BOOK if name == "artifacts" else ()))
+        shutil.copytree(run.repos[name], root / name, ignore=shutil.ignore_patterns(*left_out))
         sm.git("init", "--quiet", "--initial-branch", "work", cwd=root / name)
         (root / name / ".git" / "info" / "exclude").write_text("__pycache__/\n.venv/\n.pytest_cache/\n.ruff_cache/\n", encoding="utf-8")
         commit(root / name, "chore: the program" if name == APP else "docs: its design")
