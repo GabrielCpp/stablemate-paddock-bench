@@ -11,16 +11,17 @@ this score exists to detect a workflow that produces plausible-looking output, s
 
     {{journey_text}}
 
-## What the repo's own planning documents claim about it
+## What the repo's own planning documents claim
 
 - Repository root: `{{target}}` (this is your working directory)
-- Epic(s) whose `## User Journeys` name this journey: {{epics}}
-- Stories under those epics, with the status each records:
+- Epics the milestone lists: {{epics}}
+- Every story under those epics, with the status each records. No page says which story
+  serves which journey:
 
 {{stories}}
 
-Treat all of the above as **claims, not evidence**. An epic naming a journey means the
-planner intended to cover it. A story marked "QA passed" means the workflow believed it
+Treat all of the above as **claims, not evidence**. A story in the list means the
+planner intended to build it. A story marked "QA passed" means the workflow believed it
 finished. Neither is proof that working code exists — verifying that is your job, and a
 gap between what the documents claim and what the code does is exactly what this
 benchmark is built to find.

@@ -1,4 +1,4 @@
-"""link-shortener — the smoke task: one Go surface, three journeys, half an hour.
+"""link-shortener — the smoke task: one Go surface, three journeys.
 
 link-shortener-claude and link-shortener-codex run the same round on Claude and Codex under the same Claude judge.
 """

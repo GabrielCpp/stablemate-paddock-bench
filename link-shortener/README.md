@@ -2,7 +2,7 @@
 
 ## Goal
 
-link-shortener is the smoke test for the whole chain. Genesis, author and coder build a Go link shortener from the approved milestone in `product/milestones/share-short-links`, then a judge plays its three journeys. A round takes about half an hour.
+link-shortener is the smoke test for the whole chain. Genesis, author and coder build a Go link shortener from the approved milestone in `product/milestones/share-short-links`, then a judge reads the code and scores its three journeys. One full round, three stories long, took about three hours and cost about $50.
 
 ## Stack
 
