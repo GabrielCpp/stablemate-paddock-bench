@@ -1,0 +1,45 @@
+requests:
+  - name: text
+    ask: >
+      A player on a server has no picture viewer. Add `--format text` to the generate command, next to
+      `--format png`, which stays the default. The text file holds one line per row of the map, from the
+      top, and one character per tile. Grass is `.`, swamp is `~`, snow is `*` and lava is `^`. A tile
+      with a monster shows `M`, one with a loot shows `$` and one with a site shows `#`.
+  - name: density
+    ask: >
+      Players find some maps too full. Add `--density sparse|normal|crowded` to the generate command. A
+      sparse map has fewer monsters, loot and sites than a normal one, and a crowded map has more.
+      Normal is the default, and it gives the same map as today for the same seed.
+  - name: water
+    ask: >
+      Add `--water` to the generate command. With it, the last zone of the map is water, and nothing
+      stands on water. The text file shows water as `=`, and the PNG paints it with the colour 0, 105, 148.
+      Without the option the map is the same as today for the same seed.
+  - name: svg
+    ask: >
+      A designer wants to print a map at any size. Add `--format svg`. The SVG file shows what the PNG
+      shows, in the same colours. It holds one `rect` element per tile, then one `rect` element per
+      monster, loot and site. Every `rect` has its colour in `fill`, written as six hexadecimal digits
+      after a `#`.
+  - name: summary
+    ask: >
+      Add `--summary` to the generate command. After the output path, it prints one line for each terrain
+      that is on the map, sorted by name, such as `grass: 12 monsters, 12 loot, 3 sites`.
+rubric:
+  - id: colours
+    after: svg
+    asks: Is each colour of a terrain and of a placement written in one place, which the PNG and the SVG both read?
+  - id: formats
+    after: text svg
+    asks: Is a format chosen by name in one table or its equal, so that a fourth format needs one new part and one new entry and no new branch elsewhere?
+  - id: density
+    after: density
+    asks: Is what a density means decided in one place, with no part testing for a density by name in the middle of its own work?
+  - id: water
+    after: water
+    asks: Is the fact that nothing stands on water stated once, as something the terrain or the map says of itself, and not as a check for water repeated in several parts?
+  - id: command
+    after: summary
+    asks: Does the command still only read names and choose parts, as its design page says, with the counting of the summary done elsewhere?
+  - id: pages
+    asks: Do the design pages describe the parts, the options and the interfaces as the code has them now, with no part missing and no page out of date?

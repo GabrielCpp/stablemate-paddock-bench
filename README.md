@@ -37,8 +37,9 @@ Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the t
 |---|---|
 | claims-api | Does QA catch seeded defects in an API with no screen? |
 | event-viewer | Does a book prove the outside services an app depends on? |
-| expense-split | Does a review loop converge on a fixture with no answer key? |
+| expense-split | Does the coder converge when it builds a story on a service that already has a book? |
 | link-shortener | Can genesis, author and coder build a small Go service from a milestone? |
+| map-generator | What is left of a design after several small changes, each made alone? |
 | ticket-desk | Do the book and coder flows hold up on a multi-repo, multi-stack product? |
 
 ## Running
@@ -60,7 +61,7 @@ Run the check after any change to a task or a fixture, and after a change to pad
 uv run --package paddock python -m pytest -q <this repo>/tests
 ```
 
-It loads every benchmark, runs the setup steps, and checks that a book removed for a round cannot be read back from git history. The tasks that cannot run are named in it, and it fails when one of them starts to work.
+It loads every benchmark, runs the setup steps, and checks that a book removed for a round cannot be read back from git history.
 
 ## License
 
