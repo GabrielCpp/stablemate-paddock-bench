@@ -2,7 +2,7 @@
 
 ## Goal
 
-claims-api asks what the QA lane can still check when an app has no screen. Its book describes HTTP routes only. A trial plants one seeded defect in the app, and the score says whether QA caught it.
+claims-api asks what the QA lane can still check when an app has no screen. Its Python book is in `bench/artifacts/services/claims_api`. It plays the eight use cases of the manual in `bench/artifacts/systems/claims-desk`. A trial plants one seeded defect in the app, and the score says whether QA caught it.
 
 ## Stack
 
@@ -21,3 +21,5 @@ claims-api asks what the QA lane can still check when an app has no screen. Its 
 ## State
 
 `tasks.py` does not load. It imports `paddock.tasks.frozenapp`, which stablemate removed on 2026-11-13 with the markdown book format. The fixture and its answer key are intact. The task needs a new round written against Python books.
+
+The Python book catches all nine defects when it is played by hand. Copy the files of one defect over the app, then run `ostler book run services.claims_api.api`. Each defect turns a use case red, and the untouched app plays with no finding.

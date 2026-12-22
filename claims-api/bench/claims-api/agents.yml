@@ -24,6 +24,9 @@ agents:
 packs:
   - stablemate
 
+book:
+  services: [api]
+
 workflows:
   - coder
 

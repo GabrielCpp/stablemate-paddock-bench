@@ -1,0 +1,29 @@
+image: python:3.12-slim
+environment:
+  AUTH: "http://auth:{{ address.auth.rsplit(':', 1)[1] }}"
+  HOLDER: "{{ secret['holder'] }}"
+  NEIGHBOUR: "{{ secret['neighbour'] }}"
+  ADJUSTER: "{{ secret['adjuster'] }}"
+  COLLEAGUE: "{{ secret['colleague'] }}"
+command:
+  - python
+  - -c
+  - |
+    import json, os, urllib.request
+
+    base = os.environ["AUTH"] + "/identitytoolkit.googleapis.com/v1"
+
+    def post(url, body, headers={}):
+        request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            return json.load(reply)
+
+    def sign_up(who):
+        body = {"email": who + "@claims.test", "password": os.environ[who.upper()], "returnSecureToken": True}
+        return post(base + "/accounts:signUp?key=fake-api-key", body)["localId"]
+
+    sign_up("holder")
+    sign_up("neighbour")
+    for who in ("adjuster", "colleague"):
+        body = {"localId": sign_up(who), "customAttributes": json.dumps({"role": "adjuster"})}
+        post(base + "/projects/claims-api-example/accounts:update", body, {"Authorization": "Bearer owner"})

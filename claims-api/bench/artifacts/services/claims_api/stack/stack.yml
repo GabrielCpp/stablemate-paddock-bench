@@ -1,0 +1,25 @@
+generates: [holder, neighbour, adjuster, colleague]
+
+accounts:
+  holder: holder@claims.test
+  another holder: neighbour@claims.test
+  adjuster: adjuster@claims.test
+  another adjuster: colleague@claims.test
+  lapsed holder: holder@claims.test
+
+services:
+  auth:
+    about: the Firebase Auth emulator the claims desk verifies tokens against
+    address: auth
+  seed:
+    about: signs up the four accounts and gives the two adjusters their role, which no operation of the desk can do
+    once: true
+    needs: [auth]
+  lapsed:
+    about: signs in on the emulator and dates the token an hour into the past, because a real token takes an hour to expire
+    address: lapsed
+    needs: [auth]
+  api:
+    about: the claims desk API, keeping its ledger in a volume of its own
+    address: api
+    needs: [auth, seed]

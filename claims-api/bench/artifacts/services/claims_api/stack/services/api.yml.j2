@@ -1,0 +1,6 @@
+build:
+  context: {{ repo }}
+entrypoint: ["/usr/local/bin/claims-api", "-addr", ":{{ port }}", "-data", "/data/claims.json"]
+environment:
+  FIREBASE_AUTH_EMULATOR_HOST: "auth:{{ address.auth.rsplit(':', 1)[1] }}"
+volumes: ["/data"]

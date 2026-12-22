@@ -1,0 +1,13 @@
+build:
+  context: {{ repo }}
+  dockerfile: auth/Dockerfile
+entrypoint: ["sh", "-c"]
+command:
+  - |
+    printf '{"emulators":{"auth":{"host":"0.0.0.0","port":{{ port }}},"ui":{"enabled":false},"singleProjectMode":true}}' > /srv/firebase.json
+    exec firebase emulators:start --only auth --project claims-api-example
+healthcheck:
+  test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:{{ port }}/"]
+  interval: 2s
+  timeout: 2s
+  retries: 90
