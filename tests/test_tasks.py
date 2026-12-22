@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from ostler import Ostler
 from paddock import loader, runner
 from paddock.registry import Step
 from paddock.tasks import greenfield as gf
@@ -77,10 +78,20 @@ def test_a_book_round_restarts_a_stack_and_reads_a_service_that_exist(name: str,
     assert (repos[task.inputs["repo"]] / task.inputs["source_folder"]).is_dir()
 
 
-def test_a_greenfield_round_scaffolds_its_repo(tmp_path: Path):
-    _, task = TASKS["link-shortener/link-shortener"]
+@pytest.mark.parametrize("name", ["link-shortener/link-shortener"])
+def test_a_greenfield_round_scaffolds_its_repo_and_its_milestone_is_ready(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, task = TASKS[name]
     fixture = task.steps[-1].fn.__globals__["FIXTURE"]
-    play(tmp_path, "link-shortener/link-shortener", (task.steps[0], Step("init", lambda run: gf.run_init(run, fixture))))
+    found = []
+
+    def init(run):
+        gf.run_init(run, fixture)
+        monkeypatch.setenv("STABLEMATE_CONFIG", str(run.config))
+        ostler = Ostler(gf.code_of(run, fixture))
+        found.extend(ostler.milestone_readiness(ostler.approved_milestone().name))
+
+    play(tmp_path, name, (task.steps[0], Step("init", init)))
+    assert [finding.message for finding in found if finding.severity == "error"] == []
 
 
 @pytest.mark.xfail(strict=True, reason="the replay pins name commits, and a fixture of plain files has one commit")

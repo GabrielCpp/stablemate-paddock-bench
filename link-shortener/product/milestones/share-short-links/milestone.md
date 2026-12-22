@@ -65,20 +65,20 @@ Every product decision this milestone rests on is a standing record under
 `docs/decisions/`, and the auto-resolver of every lane reads it there. The grill record in
 [grills/product.md](grills/product.md) is a transcript that cites them, not a source.
 
-- [Restart survival is code review's obligation](../../decisions/0001-restart-survival-is-code-reviews-obligation.md):
+- [Restart survival is code review's obligation](../../0001-restart-survival-is-code-reviews-obligation.md):
   the QA runner cannot cross a process boundary, so durability is proven by reading the
   code, and persistence to the ledger is what QA checks.
-- [The api is the only surface](../../decisions/0002-the-api-is-the-only-surface.md): a
+- [The api is the only surface](../../0002-the-api-is-the-only-surface.md): a
   round that implements the three journeys on the api has implemented them completely.
-- [Creating and following a short link](../../decisions/0003-creating-and-following-a-short-link.md):
+- [Creating and following a short link](../../0003-creating-and-following-a-short-link.md):
   `POST /links`, the two response fields, and the `302 Found` redirect.
-- [Accepted destinations](../../decisions/0004-accepted-destinations.md): absolute `http`
+- [Accepted destinations](../../0004-accepted-destinations.md): absolute `http`
   or `https` with a host, everything else a `400`.
-- [Links are durable and never expire](../../decisions/0005-links-are-durable-and-never-expire.md):
+- [Links are durable and never expire](../../0005-links-are-durable-and-never-expire.md):
   a JSON file ledger, no expiry, no deletion.
-- [Repeated destinations get distinct keys](../../decisions/0006-repeated-destinations-get-distinct-keys.md):
+- [Repeated destinations get distinct keys](../../0006-repeated-destinations-get-distinct-keys.md):
   every success allocates a new key and answers `201 Created`.
-- [An uncreated key is a 404](../../decisions/0007-an-uncreated-key-is-a-404.md): the
+- [An uncreated key is a 404](../../0007-an-uncreated-key-is-a-404.md): the
   status and the body shape of the missing-key answer.
 
 ## Constraints

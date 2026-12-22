@@ -14,8 +14,8 @@ from paddock.tasks import greenfield as gf
 from paddock.tasks import stablemate as sm
 
 FIXTURE = gf.Fixture(
-    milestone="milestones/share-short-links",
-    decision_records="decisions",
+    milestone="product/milestones/share-short-links",
+    decision_records="product",
     packs="stablemate,infra",
     surfaces=(
         gf.Surface(
