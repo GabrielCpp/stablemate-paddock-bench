@@ -87,8 +87,8 @@ def spent(log: Path) -> float:
     """What the session says it cost, from the last result line of its log."""
     usd = 0.0
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.startswith('{"type":"result"'):
-            usd = float(json.loads(line).get("total_cost_usd") or 0.0)
+        if line.startswith("{") and '"total_cost_usd"' in line:
+            usd = float(json.loads(line).get("total_cost_usd") or usd)
     return usd
 
 
