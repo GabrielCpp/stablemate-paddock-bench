@@ -1,0 +1,11 @@
+diff --git a/viewer/flags.go b/viewer/flags.go
+index 43e4004..4a4435e 100644
+--- a/viewer/flags.go
++++ b/viewer/flags.go
+@@ -39,5 +39,5 @@ func (f *LDFlags) ShowDetail(userKey string) (bool, error) {
+ 	if err != nil {
+ 		return false, err
+ 	}
+-	return v == "on", nil
++	return v != "", nil
+ }

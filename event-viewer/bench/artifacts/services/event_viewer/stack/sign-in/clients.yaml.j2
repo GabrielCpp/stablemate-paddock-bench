@@ -28,6 +28,10 @@ tenants:
         skip_consent_for_verifiable_first_party_clients: true
         scopes:
           - {value: "read:events", description: "Read events"}
+      - identifier: another-api
+        name: Another Program's API
+        token_lifetime: 3600
+        skip_consent_for_verifiable_first_party_clients: true
 
     clients:
       - client_id: event-viewer-web

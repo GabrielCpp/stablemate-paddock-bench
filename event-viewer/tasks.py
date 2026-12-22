@@ -7,9 +7,9 @@ the terraform that deploys them, on floci locally. Sign-in goes through zeroauth
 `show-event-detail` hides a column. The committed books are the answer key, one set of dependencies each.
 
 `gold` holds the committed books against the code, plays them on a stack of their own and scores the findings. It
-is the baseline a written book is held against, and the check that the stack still comes up.
+then plays the viewer's book with each patch of `FAULTS`, which must turn red. It is the baseline a written book is held against, and the check that the stack still comes up.
 `book-viewer` deletes every book, has the okf-book workflow write the viewer's book from the code, then plays
-it the same way. Its headline gives what the written book played and the findings left in it.
+it the same way. Its headline gives what the written book played, the findings left in it and the faults it turned red on.
 `catch-up` stamps the committed books, then commits the three code changes of `changes/` one at a time and runs
 the okf-book catch-up after each. It scores which books the run rewrote against what `CHANGES` expects.
 `bugs` plays the committed books on the sound app, then their scenarios with one patch of `bugs/` at a time. It scores
@@ -29,6 +29,8 @@ from paddock import Run, Score, score, step, task
 from paddock.errors import RoundInterrupted
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
+
+HERE = Path(__file__).resolve().parent
 
 BOOKS = tuple(f"services.event_viewer.{name}" for name in ("web", "viewer", "evctl", "infra"))
 
@@ -69,6 +71,8 @@ BUGS = {
     "new-proof-refused": "evctl.md#U3",
     "blank-order-sent": "evctl.md#U4",
 }
+
+FAULTS = ("refused-reader-served", "switch-ignored", "type-and-source-swapped")
 
 MARKS = ("STAMPS", "VERIFIED")
 
@@ -161,6 +165,11 @@ def play_gold(run: Run) -> None:
     _play(run, BOOKS)
 
 
+@step(name="play_faults")
+def play_faults_gold(run: Run) -> None:
+    _plant(run, FAULTS, {"viewer": ()}, {})
+
+
 @step(name="accept")
 def accept_gold(run: Run) -> None:
     _hold(run, _gold_verdict(run))
@@ -173,7 +182,9 @@ def gold_score(run: Run) -> Score:
 
 def _gold_verdict(run: Run) -> Score:
     headline, detail, green = _verdict(_plays(run, "play_gold"), BOOKS)
-    return Score(headline=headline, detail=tuple(detail), data={"green": green, "expected": len(BOOKS)})
+    faults, fault_detail, shown = _shown(run)
+    return Score(headline=f"{headline}, {faults}", detail=(*detail, *fault_detail),
+                 data={"green": green, "expected": len(BOOKS), "shown": shown})
 
 
 task(name="bugs", lock="event-viewer-stack")
@@ -207,18 +218,40 @@ def _met(run: Run, state: str, plays: dict[str, tuple[str, ...]]) -> dict[str, o
     return {"up": up.returncode, "exits": exits, "uses": uses, "others": others}
 
 
-@step(name="play_bugs")
-def play_bugs(run: Run) -> None:
-    """Play every book on the sound app, then the scenarios on each bug alone, and keep what was met after every one."""
-    met = {"sound": _met(run, "sound", {"viewer": (), "evctl": (), "web": ()})}
-    for bug in BUGS:
-        patch = str(Path(__file__).resolve().parent / "bugs" / f"{bug}.patch")
+def _plant(run: Run, bugs: tuple[str, ...], plays: dict[str, tuple[str, ...]], met: dict[str, dict[str, object]]) -> None:
+    """Play the app with one patch at a time, and keep what was met after every one."""
+    for bug in bugs:
+        patch = str(HERE / "bugs" / f"{bug}.patch")
         sm.git("apply", patch, cwd=run.repo)
         try:
-            met[bug] = _met(run, bug, SCENARIOS)
+            met[bug] = _met(run, bug, plays)
         finally:
             sm.git("apply", "--reverse", patch, cwd=run.repo)
         (run.artifacts / "met.json").write_text(json.dumps(met, indent=2), encoding="utf-8")
+
+
+def _shown(run: Run) -> tuple[str, list[str], list[str]]:
+    """The headline part, one line per fault, and the faults the viewer's book turned red on."""
+    path = run.artifacts.parent / "play_faults" / "met.json"
+    met = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    exits = {fault: met.get(fault, {}).get("exits", {}).get("viewer") for fault in FAULTS}
+    shown = [fault for fault, code in exits.items() if code == 1]
+    told = {0: "stayed green", 1: "turned red", None: "not played"}
+    detail = [f"fault {fault}: {told.get(code, 'did not finish its play')}" for fault, code in exits.items()]
+    return f"faults shown {len(shown)}/{len(FAULTS)}", detail, shown
+
+
+def _key_reads(runs: list[Path]) -> list[str]:
+    """The archived files of these runs that name the committed books or the bugs, which a written book is judged by."""
+    marks = [f"{HERE.name}/{name}".encode() for name in ("bench/artifacts/services", "bugs")]
+    return [path.relative_to(run_dir).as_posix() for run_dir in runs for path in sorted(run_dir.rglob("*"))
+            if path.is_file() and not path.is_symlink() and any(mark in path.read_bytes() for mark in marks)]
+
+
+@step(name="play_bugs")
+def play_bugs(run: Run) -> None:
+    """Play every book on the sound app, then the scenarios on each bug alone, and keep what was met after every one."""
+    _plant(run, tuple(BUGS), SCENARIOS, {"sound": _met(run, "sound", {"viewer": (), "evctl": (), "web": ()})})
 
 
 @score()
@@ -289,6 +322,11 @@ def play_written(run: Run) -> None:
     _play(run, (f"services.event_viewer.{run.inputs['service']}",))
 
 
+@step(name="play_faults")
+def play_faults_written(run: Run) -> None:
+    _plant(run, FAULTS, {"viewer": ()}, {})
+
+
 @score()
 def book_score(run: Run) -> Score:
     module = f"services.event_viewer.{run.inputs['service']}"
@@ -298,10 +336,12 @@ def book_score(run: Run) -> Score:
     found = sorted(path.parent for path in (run.artifacts.parent / "write_book" / "runs").glob("*/run.json"))
     flows = fx.flow_costs(found[-1]) if found else []
     usd = sum(float(str(row["usd"])) for row in flows)
+    faults, fault_detail, shown = _shown(run)
     return Score(
-        headline=f"workflow exit {spent.get('exit')}, {headline}, ${usd:.2f}, {spent.get('minutes', 0):.0f} min",
-        detail=(*detail, *fx.flow_cost_lines(flows)),
-        data={"green": green, "expected": 1, "spent": spent, "flows": flows, "usd": usd},
+        headline=f"workflow exit {spent.get('exit')}, {headline}, {faults}, ${usd:.2f}, {spent.get('minutes', 0):.0f} min",
+        detail=(*detail, *fault_detail, *fx.flow_cost_lines(flows)),
+        caveats=tuple(f"the round read the committed books or the bugs: {name}" for name in _key_reads(found)),
+        data={"green": green, "expected": 1, "shown": shown, "spent": spent, "flows": flows, "usd": usd},
     )
 
 
@@ -333,7 +373,7 @@ def stamp_books(run: Run) -> None:
 def _catch_up(run: Run, change: str) -> None:
     """Commit one change to the code, run the catch-up, and write down which books it rewrote."""
     artifacts = run.repos["artifacts"]
-    sm.git("apply", str(Path(__file__).resolve().parent / "changes" / f"{change}.patch"), cwd=run.repo)
+    sm.git("apply", str(HERE / "changes" / f"{change}.patch"), cwd=run.repo)
     _commit(run.repo, str(CHANGES[change]["subject"]))
     before = sm.git("rev-parse", "HEAD", cwd=artifacts).strip()
     began = time.monotonic()

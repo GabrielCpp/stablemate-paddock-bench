@@ -1,0 +1,13 @@
+diff --git a/viewer/message.go b/viewer/message.go
+index eafba97..eda0d18 100644
+--- a/viewer/message.go
++++ b/viewer/message.go
+@@ -44,7 +44,7 @@ func Parse(body string) (Event, error) {
+ 	if err := m.validate(); err != nil {
+ 		return Event{}, err
+ 	}
+-	return Event{ID: m.ID, Type: m.DetailType, Source: m.Source, Detail: m.Detail}, nil
++	return Event{ID: m.ID, Type: m.Source, Source: m.DetailType, Detail: m.Detail}, nil
+ }
+ 
+ // Process stores one message body and reports whether the message may be deleted.
