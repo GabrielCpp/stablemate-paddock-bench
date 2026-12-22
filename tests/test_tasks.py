@@ -77,7 +77,6 @@ def test_a_book_round_restarts_a_stack_and_reads_a_service_that_exist(name: str,
     assert (repos[task.inputs["repo"]] / task.inputs["source_folder"]).is_dir()
 
 
-@pytest.mark.xfail(strict=True, reason="farrier init refuses a repo that is a member of a workspace")
 def test_a_greenfield_round_scaffolds_its_repo(tmp_path: Path):
     _, task = TASKS["link-shortener/link-shortener"]
     fixture = task.steps[-1].fn.__globals__["FIXTURE"]
