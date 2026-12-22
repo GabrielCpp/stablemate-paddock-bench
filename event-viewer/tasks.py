@@ -28,7 +28,7 @@ from paddock.errors import RoundInterrupted
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
 
-BOOKS = tuple(f"services.event-viewer.{name}" for name in ("web", "viewer", "evctl", "infra"))
+BOOKS = tuple(f"services.event_viewer.{name}" for name in ("web", "viewer", "evctl", "infra"))
 
 CHANGES = {
     "shorter-list": {
@@ -162,7 +162,7 @@ def pin_config_book(run: Run) -> None:
 @step(name="strip_books")
 def strip_books(run: Run) -> None:
     """Delete every book and what they share from the files and the history, and keep the stack and the vendors' books."""
-    for name in (*BOOKS, "services.event-viewer.shared"):
+    for name in (*BOOKS, "services.event_viewer.shared"):
         shutil.rmtree(run.repos["artifacts"] / Path(*name.split(".")))
     artifacts = run.repos["artifacts"]
     sm.git("add", "-A", cwd=artifacts)
@@ -195,12 +195,12 @@ def write_book(run: Run) -> None:
 
 @step(name="play_written")
 def play_written(run: Run) -> None:
-    _play(run, (f"services.event-viewer.{run.inputs['service']}",))
+    _play(run, (f"services.event_viewer.{run.inputs['service']}",))
 
 
 @score()
 def book_score(run: Run) -> Score:
-    module = f"services.event-viewer.{run.inputs['service']}"
+    module = f"services.event_viewer.{run.inputs['service']}"
     headline, detail, green = _verdict(_plays(run, "play_written"), (module,))
     spent_path = run.artifacts.parent / "write_book" / "spent.json"
     spent = json.loads(spent_path.read_text(encoding="utf-8")) if spent_path.is_file() else {}
@@ -256,8 +256,8 @@ def _catch_up(run: Run, change: str) -> None:
         env=_env(run),
         timeout=3600,
     )
-    books = artifacts / "services" / "event-viewer"
-    touched = {name: [path for path in sm.git("diff", "--name-only", before, "--", f"services/event-viewer/{name}", cwd=artifacts).split()]
+    books = artifacts / "services" / "event_viewer"
+    touched = {name: [path for path in sm.git("diff", "--name-only", before, "--", f"services/event_viewer/{name}", cwd=artifacts).split()]
                for name in ("viewer", "web", "evctl", "infra")}
     text = {name: "\n".join(path.read_text(encoding="utf-8") for path in sorted((books / name).rglob("*"))
                             if path.suffix in (".py", ".md")) for name in touched}

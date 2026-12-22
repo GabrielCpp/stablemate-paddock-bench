@@ -1,18 +1,28 @@
-from ostler.book import Action, Field, Rule
-from ...model.records import User
+from __future__ import annotations
 
-class WrongPassword(Rule):
-    """No account has this email and this password together."""
-    message = "Wrong email or password."
-    source = "https://auth0.com/docs/api/authentication/resource-owner-password-flow"
-    def broken(self, records, asked) -> bool:
-        return not records.all(User, email=asked.username, password=asked.password)
+from typing import Literal
+
+from ostler.servicebook import Action, Condition, Gives
+from services.third_party.auth0.api.users.fixtures import new_user
+from services.third_party.auth0.model.records import User
+
+
+class Proven(Gives):
+    pass
+
+
+class NotProven(Gives):
+    pass
+
 
 class ProvePerson(Action):
     """Gives a person the proof of who they are."""
-    takes = {"grant_type": Field(str, one_of=("password",)), "username": User.email,
-             "password": User.password}
-    rules = (WrongPassword,)
-    source = "https://auth0.com/docs/api/authentication/resource-owner-password-flow"
-    def change(self, records, asked):
-        return records
+
+    type Outcome = Proven | NotProven
+    account: Literal["theirs", "nobody's"] = Condition({"theirs": new_user, "nobody's": User.password})
+    source = "https://auth0.com/docs/get-started/authentication-and-authorization-flow/resource-owner-password-flow"
+
+    def result(self) -> ProvePerson.Outcome:
+        if self.account == "nobody's":
+            return NotProven()
+        return Proven()
