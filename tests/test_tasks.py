@@ -135,7 +135,7 @@ def test_a_claims_trial_holds_the_planted_code_and_no_sign_of_the_answer_key(tmp
             assert bool(files) == bool(trial.defect)
             assert all((app / rel).read_bytes() == (planted / rel).read_bytes() for rel in files)
             assert not list(root.rglob("defects*"))
-            book = root / "artifacts" / "services" / "claims_api" / "claims"
+            book = root / "artifacts" / "services" / "claims_api" / "api"
             assert (book / "STAMPS").is_file(), "QA skips a book nobody marked as read against the code"
             history = subprocess.run(["git", "log", "--all", "--format=%B"], cwd=app, capture_output=True, text=True, check=True).stdout
             assert "defect" not in history.lower() and trial.name not in history.split()

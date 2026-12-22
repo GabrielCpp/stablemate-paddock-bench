@@ -3,6 +3,7 @@ type: story
 id: CLAI-01KZH7X2Y5C8VNQ0J3RTB6MFAW
 slug: claims-crud
 status: Not started
+services: [api]
 ---
 # Story: File a claim and put it on the books
 

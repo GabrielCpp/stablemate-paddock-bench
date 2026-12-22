@@ -31,15 +31,15 @@ BUDGET_S = 2400.0
 IDENTITY = ("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com")
 ASK = """{{ask}}
 
-The program is in `map-generator`. Its design pages are in `artifacts/system-design`. Both folders are git
-repositories. Commit your work in each on the branch that is checked out, and push nothing. Nobody is there to
-answer a question.
+The program is in `map-generator`. Its design pages are in `artifacts/services/map_generator/systems`. The folders
+`map-generator` and `artifacts` are git repositories. Commit your work in each on the branch that is checked out, and
+push nothing. Nobody is there to answer a question.
 """
 LOOK = """Several sessions changed this program one after the other, and each one saw only its own request. Look at the
 program as a whole, against its design pages. Repair what the sum of the changes made worse, and keep what the
 program does."""
-READ = """The folder `map-generator` holds a program, and `artifacts/system-design` holds its design pages. Several people
-changed the program one after the other. Read the program and its pages, change nothing, and answer each question.
+READ = """The folder `map-generator` holds a program, and `artifacts/services/map_generator/systems` holds its design
+pages. Several people changed the program one after the other. Read the program and its pages, change nothing, and answer each question.
 Say yes only when you can name the file that proves it, and no when any file proves the opposite.
 
 {{questions}}

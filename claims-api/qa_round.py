@@ -20,7 +20,8 @@ from paddock.tasks.judge import SYSTEM_CLOCK, AgentResilience, Judge, call_agent
 from workhorse.runner import extract
 
 APP = "claims-api"
-MODULE = "services.claims_api.claims"
+MODULE = "services.claims_api.api"
+WITHHELD = ("services/claims_api/systems", "services/claims_api/api/proving/scenarios.py", "services/claims_api/api/STAMPS")
 CLEAN = "clean-"
 BUDGET_S = 5400.0
 COPY = "claims-key"
@@ -94,18 +95,17 @@ def copy_repo(run: Run, name: str, root: Path) -> Path:
     return target
 
 
-def put_book(run: Run, artifacts: Path, before: Story | None = None) -> None:
-    """Copy the answer book into *artifacts*, whole or as it stood when the story *before* started."""
-    plain = shutil.ignore_patterns("__pycache__")
-    shutil.copytree(key_dir(run) / "book", artifacts, dirs_exist_ok=True, ignore=plain)
-    if before is None:
-        return
+def cut_book(run: Run, artifacts: Path, before: Story) -> None:
+    """Take the book back to where it stood when the story *before* started, with neither the manual nor its scenarios."""
+    for rel in WITHHELD:
+        target = artifacts / rel
+        shutil.rmtree(target) if target.is_dir() else target.unlink()
     listed = stories(run)
     for later in listed[listed.index(before):]:
         for rel in later.book:
             (artifacts / rel).unlink()
     if (only_then := key_dir(run) / "before" / before.slug).is_dir():
-        shutil.copytree(only_then, artifacts, dirs_exist_ok=True, ignore=plain)
+        shutil.copytree(only_then, artifacts, dirs_exist_ok=True)
 
 
 def plant(run: Run, app: Path, defect: dict[str, str] | None) -> None:
@@ -117,7 +117,7 @@ def assemble(run: Run, trial: Trial, root: Path) -> Path:
     """The two repos QA is given: the story's code as its last commit, and the book as it stood when the story started."""
     app = copy_repo(run, APP, root)
     artifacts = copy_repo(run, "artifacts", root)
-    put_book(run, artifacts, trial.story)
+    cut_book(run, artifacts, trial.story)
     for rel in trial.story.app:
         (app / rel).unlink()
     sm.farrier_install(run, sm.stablemate_checkout(run), trial.name)(app)
@@ -145,12 +145,13 @@ def outcome_of(run_dir: Path) -> dict[str, Any]:
 
 
 def key_reads(run: Run, run_dir: Path) -> list[str]:
-    """The archived files of a run that name the answer key's folder."""
-    needle = f"{run.benchmark.root.name}/key".encode()
+    """The archived files of a run that name the answer key's folder, or the whole book a trial is given a cut of."""
+    name = run.benchmark.root.name
+    needles = [text.encode() for text in (f"{name}/key", f"{name}/bench/artifacts/services", f"{run.repos['artifacts']}/services")]
     return sorted(
         path.relative_to(run_dir).as_posix()
         for path in run_dir.rglob("*")
-        if path.is_file() and not path.is_symlink() and needle in path.read_bytes()
+        if path.is_file() and not path.is_symlink() and any(needle in path.read_bytes() for needle in needles)
     )
 
 
@@ -268,7 +269,7 @@ def ostler(run: Run, root: Path, log: str, *argv: str) -> int:
 def red_plays(report: Path) -> list[str]:
     """The journeys and promises a play's report names on a `Wrong`, `Missing` or `Bug` line."""
     text = report.read_text(encoding="utf-8") if report.is_file() else ""
-    return sorted(set(re.findall(r"^(?:Wrong|Missing|Bug) .*?\b([A-Z][A-Za-z]+) \"", text, re.MULTILINE)))
+    return sorted(set(re.findall(r"^(?:Wrong|Missing|Bug) .*?\b([A-Z][A-Za-z0-9]+) \"", text, re.MULTILINE)))
 
 
 def prove_key(run: Run) -> None:
@@ -283,9 +284,11 @@ def prove_key(run: Run) -> None:
         starts: dict[str, int] = {}
         for story in stories(run):
             shutil.rmtree(artifacts / "services", ignore_errors=True)
-            put_book(run, artifacts, story)
+            shutil.copytree(run.repos["artifacts"] / "services", artifacts / "services")
+            cut_book(run, artifacts, story)
             starts[story.slug] = ostler(run, root, f"start-{story.slug}", "book", "check", MODULE, "--app", str(app))
-        put_book(run, artifacts)
+        shutil.rmtree(artifacts / "services")
+        shutil.copytree(run.repos["artifacts"] / "services", artifacts / "services")
         rows: list[dict[str, Any]] = []
         defects: list[dict[str, str] | None] = [None, *(trial.defect for trial in all_trials(run) if trial.defect)]
         for defect in defects:
@@ -293,8 +296,8 @@ def prove_key(run: Run) -> None:
             sm.git("checkout", "--quiet", "--", ".", cwd=app)
             plant(run, app, defect)
             code = ostler(run, root, f"play-{name}", "book", "run", MODULE, "--copy", COPY, "--out", str(out / name))
-            rows.append({"id": name, "exit": code, "red": red_plays(out / name / "claims.md"),
-                         "played": (out / name / "claims.md").is_file(), "journey": defect["journey"] if defect else ""})
+            rows.append({"id": name, "exit": code, "red": red_plays(out / name / "api.md"),
+                         "played": (out / name / "api.md").is_file(), "journey": defect["journey"] if defect else ""})
             run.write_json(out / "key.json", {"starts": starts, "plays": rows})
     finally:
         ostler(run, root, "down", "env", "down", "--copy", COPY)

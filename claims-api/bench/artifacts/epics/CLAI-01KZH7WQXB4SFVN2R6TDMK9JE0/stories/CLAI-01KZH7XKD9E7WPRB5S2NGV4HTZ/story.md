@@ -3,6 +3,7 @@ type: story
 id: CLAI-01KZH7XKD9E7WPRB5S2NGV4HTZ
 slug: claims-tenancy
 status: Not started
+services: [api]
 ---
 # Story: Read back only the claims that are yours
 

@@ -3,6 +3,7 @@ type: story
 id: CLAI-01KZH7Y4F2G6XQSC7T3PHW5JVB
 slug: claims-adjudication
 status: Not started
+services: [api]
 ---
 # Story: Approve or deny a claim
 

@@ -7,7 +7,7 @@ map-generator asks what is left of a good design after several small changes, wh
 ## Stack
 
 - A Python program in `bench/map-generator` that draws a random map as a PNG file.
-- Its design pages in `bench/artifacts/system-design`. They name the parts, their interfaces and five invariants.
+- Its design pages in `bench/artifacts/services/map_generator/systems`. They name the parts, their interfaces and five invariants.
 
 ## The answer key
 

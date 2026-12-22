@@ -10,10 +10,10 @@ packs:
   - stablemate
 
 book:
-  services: [claims]
+  services: [api]
 
 services:
-  claims:
+  api:
     path: app/api
     lint: go vet ./...
     test: go test ./...

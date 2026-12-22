@@ -22,13 +22,15 @@ stories:
   - auth/.firebaserc
   - auth/seed.mjs
   book:
-  - services/claims_api/claims/model/claims.py
-  - services/claims_api/claims/shared/auth.py
-  - services/claims_api/claims/submit.py
-  - services/claims_api/claims/reset.py
-  - services/claims_api/claims/health.py
-  - services/claims_api/claims/proving/fixtures.py
-  - services/claims_api/claims/proving/filing.py
+  - services/claims_api/api/model/claim.py
+  - services/claims_api/api/ledger.py
+  - services/claims_api/api/answers.py
+  - services/claims_api/api/caller.py
+  - services/claims_api/api/submit.py
+  - services/claims_api/api/reset.py
+  - services/claims_api/api/health.py
+  - services/claims_api/api/proving/fixtures.py
+  - services/claims_api/api/decisions/lapsed_proof.md
 - slug: claims-tenancy
   id: CLAI-01KZH7XKD9E7WPRB5S2NGV4HTZ
   app:
@@ -36,12 +38,15 @@ stories:
   - app/api/list.go
   - app/api/get.go
   book:
-  - services/claims_api/claims/read.py
-  - services/claims_api/claims/proving/reading.py
+  - services/claims_api/api/finding.py
+  - services/claims_api/api/reading.py
+  - services/claims_api/api/listing.py
+  - services/claims_api/api/proving/journeys.py
+  - services/claims_api/api/decisions/list_scope.md
 - slug: claims-adjudication
   id: CLAI-01KZH7Y4F2G6XQSC7T3PHW5JVB
   app:
   - app/api/decide.go
   book:
-  - services/claims_api/claims/decide.py
-  - services/claims_api/claims/proving/deciding.py
+  - services/claims_api/api/decide.py
+  - services/claims_api/api/decisions/named_claim.md

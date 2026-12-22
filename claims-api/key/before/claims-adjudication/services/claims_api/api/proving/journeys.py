@@ -1,0 +1,24 @@
+from ostler.servicebook import Journey
+from services.claims_api.api.answers import NotYourClaim
+from services.claims_api.api.reading import GetClaim
+from services.claims_api.api.submit import ClaimFiled, SubmitClaim
+from services.claims_api.shared.actors import holder, neighbour
+
+
+class ReadAnotherHoldersClaim(Journey):
+    """A holder asks for a claim that another holder filed, and is refused."""
+
+    starts_empty = True
+
+    def steps(self):
+        filed = yield SubmitClaim.by(
+            holder,
+            expect=ClaimFiled,
+            policy_number="POL-7",
+            incident_date="2026-03-14",
+            amount_cents=125000,
+            description="A branch fell on my car.",
+        )
+        refused = yield GetClaim.by(neighbour, expect=NotYourClaim, id=filed.claim["id"])
+        assert refused.title == "Not Your Claim"
+        assert not hasattr(refused, "claim")
