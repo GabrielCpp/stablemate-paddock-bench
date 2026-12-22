@@ -36,7 +36,7 @@ class EvctlU2(Journey):
     manual = "systems/event-viewer/manuals/evctl.md#U2"
 
     def steps(self):
-        other = yield new_event(type="UserRegistered", source=unique("com.example.other-{}"))
+        other = yield new_event(type="OrderPlacedTwice", source=unique("com.example.other-{}"))
         order = yield placed_order()
         yield until(EvctlList.by(reader), lambda answer: other.id in answer.text and order.id in answer.text,
                     within="15 seconds")
@@ -44,7 +44,7 @@ class EvctlU2(Journey):
         listed = yield EvctlList.by(reader, type="OrderPlaced", expect=EventLines)
         assert order.id in listed.text
         yield step("Result: every line printed is an `OrderPlaced`, and the other event is not there.")
-        assert all("OrderPlaced" in line for line in listed.text.splitlines())
+        assert all("OrderPlaced" in line.split() for line in listed.text.splitlines())
         assert other.id not in listed.text
 
 
