@@ -1,6 +1,6 @@
 """Does the coder converge when it builds a whole story, cold, on a service that already has a book?
 
-There is no answer key. The score is the laps, the escalations, the exits and the cost of each build.
+There is no answer key. The score is how each build ended, its repairs, its questions and its cost.
 """
 
 from __future__ import annotations

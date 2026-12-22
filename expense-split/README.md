@@ -2,7 +2,7 @@
 
 ## Goal
 
-expense-split asks whether the coder converges when it builds a whole story, cold, on a service that already has code and a book. It has no answer key, so it does not say whether the story was built well. The score reads how each build ended, its laps, its escalations and its cost.
+expense-split asks whether the coder converges when it builds a whole story, cold, on a service that already has code and a book. It has no answer key, so it does not say whether the story was built well. The score reads how each build ended, how often it was repaired, how many questions it asked and what it cost.
 
 ## Stack
 
