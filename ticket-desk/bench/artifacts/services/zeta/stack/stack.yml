@@ -1,52 +1,126 @@
-generates: [service]
+generates: [service-token, messaging-token, push-key]
 
 services:
   aws:
-    about: stands in for the tables, the bucket, the bus and the queues
+    about: stands in for the tables, their streams, the bus, the queues and the file bucket
     address: s3
-  setup:
-    about: creates the tables, the bucket, the bus and the queues, as a deployment does
+  data:
+    about: creates the tables, the bus, the queues and the file bucket, as a deployment does
     once: true
+    outputs: [QUEUE_URL_NOTIFICATIONS, QUEUE_URL_NOTIFICATIONS_TAP, QUEUE_URL_SLA, QUEUE_URL_SLA_ESCALATE, QUEUE_URL_KNOWLEDGE, QUEUE_URL_ATTACHMENT, QUEUE_URL_AUDIT]
     needs: [aws]
-  sample:
-    about: loads the people, devices, articles and tickets the manual starts from, which no screen of the app can make
-    once: true
-    needs: [setup]
   sign-in:
-    about: stands in for the company's sign-in, with one account for each person of the sample
+    about: stands in for the company's identity provider, and knows the people the desk starts with
     address: sign-in
+  messaging:
+    about: stands in for the text message provider, and keeps what it was sent
+    address: messaging
+  push:
+    about: stands in for the push provider, and keeps what it was sent
+    address: push
+  ticket:
+    about: the ticket service
+    needs: [data, sign-in]
+    address: ticket
   user:
-    about: keeps the people
-    needs: [sample, sign-in]
+    about: the people and teams service
+    needs: [data, sign-in]
     address: user
   notifications:
-    about: keeps the inbox of each person
-    needs: [sample, sign-in]
+    about: the notifications service
+    needs: [data, sign-in]
     address: notifications
   asset:
-    about: keeps the devices
-    needs: [sample, sign-in]
+    about: the devices service
+    needs: [data, sign-in]
     address: asset
   sla:
-    about: tells the deadlines of a ticket
-    needs: [sample, sign-in]
+    about: the service that keeps each ticket's deadlines
+    needs: [data, sign-in]
     address: sla
   knowledge:
-    about: keeps the help articles
-    needs: [sample, sign-in]
+    about: the help articles service
+    needs: [data, sign-in]
     address: knowledge
   attachment:
-    about: keeps what people attach
-    needs: [sample, sign-in]
+    about: the attachments service
+    needs: [data, sign-in]
     address: attachment
-  ticket:
-    about: keeps the tickets
-    needs: [sample, sign-in]
-    address: ticket
+  audit:
+    about: the audit log service
+    needs: [data, sign-in]
+    address: audit
+  reporting:
+    about: the reports service
+    needs: [data, sign-in]
+    address: reporting
   mobile-gateway:
-    about: the HTTP API the phone app calls
-    needs: [ticket, user, notifications, asset, sla, knowledge, attachment]
+    about: the REST gateway the phone app calls
+    needs: [data, sign-in, ticket, user, notifications, asset, sla, knowledge, attachment, audit, reporting]
     address: mobile-gateway
+  streams:
+    about: turns each change of a table into an event on the bus
+    needs: [data]
+  ticket-autoclose:
+    about: closes a resolved ticket after three days
+    needs: [data]
+  reporting-scheduler:
+    about: makes each scheduled report when it is due
+    needs: [data]
+  notifications-dispatch:
+    about: sends the messages an event calls for
+    needs: [data, messaging, push]
+    address: notifications-queue
+  sla-clock:
+    about: starts and stops a ticket's deadlines when the ticket changes
+    needs: [data]
+    address: sla-queue
+  sla-escalate:
+    about: escalates a ticket whose deadline passed
+    needs: [data]
+    address: sla-escalate-queue
+  knowledge-links:
+    about: links help articles to the tickets that name them
+    needs: [data]
+    address: knowledge-queue
+  attachment-scan:
+    about: scans an uploaded file
+    needs: [data]
+    address: attachment-queue
+  audit-ingest:
+    about: writes each event to the audit log
+    needs: [data]
+    address: audit-queue
+  desk:
+    about: loads the first people, teams, tickets, devices and articles through the services, because no operation makes the first person
+    once: true
+    needs: [data, user, ticket, asset, sla, knowledge, attachment, audit, reporting, notifications]
+
+queues:
+  notifications-queue:
+    through: s3
+    at: QUEUE_URL_NOTIFICATIONS
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  sla-queue:
+    through: s3
+    at: QUEUE_URL_SLA
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  sla-escalate-queue:
+    through: s3
+    at: QUEUE_URL_SLA_ESCALATE
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  knowledge-queue:
+    through: s3
+    at: QUEUE_URL_KNOWLEDGE
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  attachment-queue:
+    through: s3
+    at: QUEUE_URL_ATTACHMENT
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  audit-queue:
+    through: s3
+    at: QUEUE_URL_AUDIT
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
 
 accounts:
   customer: dana@example.com

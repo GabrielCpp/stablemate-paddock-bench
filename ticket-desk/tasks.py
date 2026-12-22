@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import subprocess
 import time
 from pathlib import Path
 
@@ -15,8 +14,6 @@ from paddock.tasks import stablemate as sm
 from paddock.tasks import tree
 
 HERE = Path(__file__).resolve().parent
-
-APP_URL = "http://localhost:5173/"
 
 ELEMENTS = re.compile(r"^services\.\S+: (?P<elements>\d+) elements?, \d+ broken$", re.MULTILINE)
 
@@ -47,6 +44,10 @@ def _book(run: Run) -> list[str]:
     return [*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "ostler", "book"]
 
 
+def _env(run: Run) -> list[str]:
+    return [*sm.uv_run(sm.stablemate_checkout(run), "ostler"), "ostler", "env"]
+
+
 def _elements(check_log: Path) -> int | None:
     told = ELEMENTS.search(check_log.read_text(encoding="utf-8"))
     return int(told["elements"]) if told else None
@@ -57,10 +58,14 @@ def _read(run: Run, step_name: str, file_name: str) -> dict[str, object]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def _stack_answers(run: Run) -> None:
-    """The fixture's stack is started by hand, on its fixed ports."""
-    run.cli("curl", "-s", "-o", "/dev/null", "--max-time", "10", APP_URL, cwd=run.stage, check=True)
-    run.cli("curl", "-s", "-o", "/dev/null", "--max-time", "10", "http://localhost:9000/.well-known/openid-configuration", cwd=run.stage, check=True)
+def _stack_starts(run: Run) -> None:
+    """Brings the stack of the round's repository up from nothing and down again, before any turn is paid for."""
+    started = tree.launch(run, run.stage)
+    code, copy = run.repos[str(run.inputs["repo"])], run.name.run_id("probe")
+    try:
+        run.cli(*_env(run), "up", "--copy", copy, cwd=code, env=started.env, check=True, timeout=1800)
+    finally:
+        run.cli(*_env(run), "down", "--copy", copy, cwd=code, env=started.env)
 
 
 def _strip_markdown_book(run: Run) -> None:
@@ -76,25 +81,7 @@ def _strip_markdown_book(run: Run) -> None:
     sm.git("gc", "--quiet", "--prune=now", cwd=artifacts)
 
 
-def _reseed(run: Run) -> None:
-    stack = run.repos["zeta"]
-    subprocess.run(["make", "down"], cwd=stack, check=True, capture_output=True, text=True)
-    failures: list[str] = []
-    for _ in range(5):
-        started = subprocess.run(["make", "up"], cwd=stack, capture_output=True, text=True)
-        if started.returncode == 0:
-            break
-        failures.append((started.stdout + started.stderr)[-2000:])
-        time.sleep(10)
-    else:
-        raise RuntimeError("make up failed five times:\n" + "\n---\n".join(failures))
-    subprocess.run(["make", "seed"], cwd=stack, check=True, capture_output=True, text=True)
-    subprocess.run(["curl", "-s", "-o", "/dev/null", "--retry", "40", "--retry-delay", "3", "--retry-connrefused",
-                    "http://localhost:9000/.well-known/openid-configuration"], check=True)
-
-
 def _write_book(run: Run) -> None:
-    _reseed(run)
     started = tree.launch(run, run.stage)
     code = run.repos[str(run.inputs["repo"])]
     service = str(run.inputs["service"])
@@ -120,10 +107,9 @@ def _judge(run: Run) -> None:
     out = run.workdir("judge")
     check = run.cli(*_book(run), "check", module, "--app", str(code), cwd=artifacts, env=started.env)
     missing = run.cli(*_book(run), "missing", module, "--app", str(code), "--under", str(run.inputs["source_folder"]), cwd=artifacts, env=started.env)
-    plays = []
-    for number in (1, 2, 3):
-        _reseed(run)
-        plays.append(run.cli(*_book(run), "run", module, "--out", str(out / f"play-{number}"), cwd=artifacts, env=started.env))
+    plays = [run.cli(*_book(run), "run", module, "--fresh-data", "--out", str(out / f"play-{number}"), cwd=artifacts, env=started.env)
+             for number in (1, 2, 3)]
+    run.cli(*_env(run), "down", cwd=code, env=started.env)
     exits = [played.returncode for played in plays]
     judged = {
         "check_exit": check.returncode,
@@ -167,8 +153,8 @@ def _flow_score(run: Run) -> Score:
 
 
 BOOKS = {
-    "book-flow": ("customer-ui", "web", REPOS["customer-ui"], "apps/customer-ui"),
-    "book-flow-it-portal": ("it-portal", "web", REPOS["it-portal"], "apps/it-portal"),
+    "book-flow": ("customer-ui", "page", REPOS["customer-ui"], "apps/customer-ui"),
+    "book-flow-it-portal": ("it-portal", "page", REPOS["it-portal"], "apps/it-portal"),
     "book-flow-mobile-gateway": ("mobile-gateway", "http", REPOS["mobile-gateway"], "mobile-gateway"),
     **{f"book-flow-{name}": (name, "grpc", REPOS[name], name)
        for name in ("ticket", "user", "notifications", "asset", "sla", "knowledge", "attachment", "audit", "reporting")},
@@ -192,9 +178,9 @@ for _task, (_service, _kind, _repo, _folder, _profile) in FLOWS.items():
     def install_agents_flow(run: Run) -> None:
         sm.install_agents(run)
 
-    @step(name="app_answers")
-    def app_answers(run: Run) -> None:
-        _stack_answers(run)
+    @step(name="stack_starts")
+    def stack_starts(run: Run) -> None:
+        _stack_starts(run)
 
     @step(name="strip_markdown_book")
     def strip_markdown_book(run: Run) -> None:

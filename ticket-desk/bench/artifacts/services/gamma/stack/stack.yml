@@ -1,0 +1,151 @@
+generates: [service-token, messaging-token, push-key, web-client, web-session]
+
+services:
+  aws:
+    about: stands in for the tables, their streams, the bus, the queues and the file bucket
+    define: ../../zeta/stack/services/aws.yml.j2
+    address: s3
+  data:
+    about: creates the tables, the bus, the queues and the file bucket, as a deployment does
+    define: ../../zeta/stack/services/data.yml.j2
+    once: true
+    outputs: [QUEUE_URL_NOTIFICATIONS, QUEUE_URL_NOTIFICATIONS_TAP, QUEUE_URL_SLA, QUEUE_URL_SLA_ESCALATE, QUEUE_URL_KNOWLEDGE, QUEUE_URL_ATTACHMENT, QUEUE_URL_AUDIT]
+    needs: [aws]
+  sign-in:
+    about: stands in for the company's identity provider, and knows the people the desk starts with
+    define: ../../zeta/stack/services/sign-in.yml.j2
+    address: sign-in
+  messaging:
+    about: stands in for the text message provider, and keeps what it was sent
+    define: ../../zeta/stack/services/messaging.yml.j2
+    address: messaging
+  push:
+    about: stands in for the push provider, and keeps what it was sent
+    define: ../../zeta/stack/services/push.yml.j2
+    address: push
+  ticket:
+    about: the ticket service
+    define: ../../zeta/stack/services/ticket.yml.j2
+    needs: [data, sign-in]
+    address: ticket
+  user:
+    about: the people and teams service
+    define: ../../zeta/stack/services/user.yml.j2
+    needs: [data, sign-in]
+    address: user
+  notifications:
+    about: the notifications service
+    define: ../../zeta/stack/services/notifications.yml.j2
+    needs: [data, sign-in]
+    address: notifications
+  asset:
+    about: the devices service
+    define: ../../zeta/stack/services/asset.yml.j2
+    needs: [data, sign-in]
+    address: asset
+  sla:
+    about: the service that keeps each ticket's deadlines
+    define: ../../zeta/stack/services/sla.yml.j2
+    needs: [data, sign-in]
+    address: sla
+  knowledge:
+    about: the help articles service
+    define: ../../zeta/stack/services/knowledge.yml.j2
+    needs: [data, sign-in]
+    address: knowledge
+  attachment:
+    about: the attachments service
+    define: ../../zeta/stack/services/attachment.yml.j2
+    needs: [data, sign-in]
+    address: attachment
+  audit:
+    about: the audit log service
+    define: ../../zeta/stack/services/audit.yml.j2
+    needs: [data, sign-in]
+    address: audit
+  reporting:
+    about: the reports service
+    define: ../../zeta/stack/services/reporting.yml.j2
+    needs: [data, sign-in]
+    address: reporting
+  streams:
+    about: turns each change of a table into an event on the bus
+    define: ../../zeta/stack/services/streams.yml.j2
+    needs: [data]
+  ticket-autoclose:
+    about: closes a resolved ticket after three days
+    define: ../../zeta/stack/services/ticket-autoclose.yml.j2
+    needs: [data]
+  reporting-scheduler:
+    about: makes each scheduled report when it is due
+    define: ../../zeta/stack/services/reporting-scheduler.yml.j2
+    needs: [data]
+  notifications-dispatch:
+    about: sends the messages an event calls for
+    define: ../../zeta/stack/services/notifications-dispatch.yml.j2
+    needs: [data, messaging, push]
+    address: notifications-queue
+  sla-clock:
+    about: starts and stops a ticket's deadlines when the ticket changes
+    define: ../../zeta/stack/services/sla-clock.yml.j2
+    needs: [data]
+    address: sla-queue
+  sla-escalate:
+    about: escalates a ticket whose deadline passed
+    define: ../../zeta/stack/services/sla-escalate.yml.j2
+    needs: [data]
+    address: sla-escalate-queue
+  knowledge-links:
+    about: links help articles to the tickets that name them
+    define: ../../zeta/stack/services/knowledge-links.yml.j2
+    needs: [data]
+    address: knowledge-queue
+  attachment-scan:
+    about: scans an uploaded file
+    define: ../../zeta/stack/services/attachment-scan.yml.j2
+    needs: [data]
+    address: attachment-queue
+  audit-ingest:
+    about: writes each event to the audit log
+    define: ../../zeta/stack/services/audit-ingest.yml.j2
+    needs: [data]
+    address: audit-queue
+  customer-ui:
+    about: the app customers use to open and follow tickets
+    needs: [sign-in, ticket, user, notifications, asset, sla, knowledge, attachment, audit, reporting]
+    address: customer-ui
+  it-portal:
+    about: the app agents and admins work in
+    needs: [sign-in, ticket, user, notifications, asset, sla, knowledge, attachment, audit, reporting]
+    address: it-portal
+  desk:
+    about: loads the first people, teams, tickets, devices and articles through the services, because no operation makes the first person
+    define: ../../zeta/stack/services/desk.yml.j2
+    once: true
+    needs: [data, user, ticket, asset, sla, knowledge, attachment, audit, reporting, notifications]
+
+queues:
+  notifications-queue:
+    through: s3
+    at: QUEUE_URL_NOTIFICATIONS
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  sla-queue:
+    through: s3
+    at: QUEUE_URL_SLA
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  sla-escalate-queue:
+    through: s3
+    at: QUEUE_URL_SLA_ESCALATE
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  knowledge-queue:
+    through: s3
+    at: QUEUE_URL_KNOWLEDGE
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  attachment-queue:
+    through: s3
+    at: QUEUE_URL_ATTACHMENT
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}
+  audit-queue:
+    through: s3
+    at: QUEUE_URL_AUDIT
+    message: {id: "{id}", source: "{source}", detail-type: "{type}", time: "{time}", detail: "{detail}"}

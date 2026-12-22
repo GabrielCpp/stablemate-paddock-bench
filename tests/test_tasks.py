@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 from ostler import Ostler
 from paddock import loader, runner
 from paddock.registry import Step
@@ -62,21 +63,20 @@ def test_a_round_that_writes_a_book_finds_the_design_and_no_book(tmp_path: Path)
 
 
 @pytest.mark.parametrize("name", [name for name in TASKS if name.startswith("ticket-desk/book-flow")])
-def test_a_book_round_restarts_a_stack_and_reads_a_service_that_exist(name: str, monkeypatch: pytest.MonkeyPatch):
+def test_a_book_round_reads_a_service_that_exists_and_has_a_stack(name: str):
     bench, task = TASKS[name]
-    module = task.steps[-1].fn.__globals__
-    seen: list[Path] = []
+    repo = bench.data / task.inputs["repo"]
+    assert (repo / task.inputs["source_folder"]).is_dir()
+    stack = bench.data / "artifacts" / "services" / repo.name / "stack"
+    services = yaml.safe_load((stack / "stack.yml").read_text(encoding="utf-8"))["services"]
+    assert task.inputs["service"] in services
+    assert [name for name, told in services.items() if not (stack / told.get("define", f"services/{name}.yml.j2")).is_file()] == []
 
-    def record(argv, cwd=None, **_):
-        if cwd is not None:
-            seen.append(Path(cwd))
-        return subprocess.CompletedProcess(argv, 0, "", "")
 
-    monkeypatch.setattr(module["subprocess"], "run", record)
-    repos = {path.name: path for path in bench.data.iterdir()}
-    module["_reseed"](type("Stage", (), {"repos": repos}))
-    assert seen and all((folder / "Makefile").is_file() for folder in seen)
-    assert (repos[task.inputs["repo"]] / task.inputs["source_folder"]).is_dir()
+def test_both_ticket_desk_stacks_build_and_set_the_go_services_alike():
+    services = TASKS["ticket-desk/book-flow"][0].data / "artifacts" / "services"
+    for name in ("zeta.env.j2", "zeta.Dockerfile.j2"):
+        assert (services / "zeta" / "stack" / name).read_text(encoding="utf-8") == (services / "gamma" / "stack" / name).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("name", ["link-shortener/link-shortener"])

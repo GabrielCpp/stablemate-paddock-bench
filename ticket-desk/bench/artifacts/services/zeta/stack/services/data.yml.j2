@@ -1,0 +1,17 @@
+build:
+  context: {{ repos.zeta }}
+  dockerfile: {{ dir }}/zeta.Dockerfile
+env_file: {{ dir }}/zeta.env
+user: root
+command:
+  - sh
+  - -ec
+  - |
+    zeta setup
+    echo "QUEUE_URL_NOTIFICATIONS=$$AWS_ENDPOINT_URL/000000000000/zeta-notifications" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_NOTIFICATIONS_TAP=$$AWS_ENDPOINT_URL/000000000000/zeta-notifications-tap" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_SLA=$$AWS_ENDPOINT_URL/000000000000/zeta-sla" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_SLA_ESCALATE=$$AWS_ENDPOINT_URL/000000000000/zeta-sla-escalate" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_KNOWLEDGE=$$AWS_ENDPOINT_URL/000000000000/zeta-knowledge" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_ATTACHMENT=$$AWS_ENDPOINT_URL/000000000000/zeta-attachment" >> $$STABLEMATE_OUTPUTS
+    echo "QUEUE_URL_AUDIT=$$AWS_ENDPOINT_URL/000000000000/zeta-audit" >> $$STABLEMATE_OUTPUTS

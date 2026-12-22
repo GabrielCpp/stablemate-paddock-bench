@@ -1,0 +1,7 @@
+build:
+  context: {{ repos.zeta }}
+  dockerfile: {{ dir }}/zeta.Dockerfile
+env_file: {{ dir }}/zeta.env
+command: [push-stub, serve]
+environment:
+  PUSH_STUB_ADDR: ":{{ port }}"

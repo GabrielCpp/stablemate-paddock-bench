@@ -1,0 +1,20 @@
+build:
+  context: {{ repos.gamma }}
+  args:
+    APP: it-portal
+environment:
+  PORT: "{{ port }}"
+  OIDC_ISSUER: {{ address["sign-in"] }}
+  OIDC_CLIENT_ID: ticket-desk-web
+  OIDC_CLIENT_SECRET: {{ secret["web-client"] }}
+  SESSION_SECRET: {{ secret["web-session"] }}
+  PUBLIC_APP_URL: {{ address["it-portal"] }}
+  GRPC_TICKET_ADDR: {{ address.ticket }}
+  GRPC_USER_ADDR: {{ address.user }}
+  GRPC_NOTIFICATIONS_ADDR: {{ address.notifications }}
+  GRPC_ASSET_ADDR: {{ address.asset }}
+  GRPC_SLA_ADDR: {{ address.sla }}
+  GRPC_KNOWLEDGE_ADDR: {{ address.knowledge }}
+  GRPC_ATTACHMENT_ADDR: {{ address.attachment }}
+  GRPC_AUDIT_ADDR: {{ address.audit }}
+  GRPC_REPORTING_ADDR: {{ address.reporting }}

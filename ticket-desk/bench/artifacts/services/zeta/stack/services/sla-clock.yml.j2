@@ -1,0 +1,6 @@
+build:
+  context: {{ repos.zeta }}
+  dockerfile: {{ dir }}/zeta.Dockerfile
+env_file: {{ dir }}/zeta.env
+restart: on-failure
+command: [sla, handle, clock]
