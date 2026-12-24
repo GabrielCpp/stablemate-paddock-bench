@@ -92,7 +92,7 @@ def _write_book(run: Run) -> None:
         "workhorse-okf-book", "run", "python_book",
         "--run-id", run.name.run_id(service),
         "--profile", str(run.inputs["profile"]), "--runs-dir", str(run.artifacts / "runs"), "--config", str(started.config),
-        "--params", json.dumps({"service": service, "kind": run.inputs["kind"], "source_folder": run.inputs["source_folder"], "repo_dir": str(code)}),
+        "--service", service, "--kind", str(run.inputs["kind"]), "--source-folder", str(run.inputs["source_folder"]), "--repo-dir", str(code),
         cwd=code,
         env={**started.env, "AGENT_REPO_DIR": str(code)},
     )
