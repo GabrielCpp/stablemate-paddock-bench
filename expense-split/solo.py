@@ -81,6 +81,12 @@ def grade(run: Run) -> Score:
     ledger = tree.round_dir(run, "trials") / "solo.json"
     rows = json.loads(ledger.read_text(encoding="utf-8")) if ledger.is_file() else []
     wall = sum(row["wall_s"] for row in rows) / 60
-    cost = sum(row["total_cost_usd"] or 0 for row in rows)
-    detail = tuple(f"  {row['phase']:<10} {row['wall_s'] / 60:5.1f}m  ${row['total_cost_usd'] or 0:.2f}" for row in rows)
-    return Score(headline=f"{len(rows)} turn(s)  {wall:.0f}m  ${cost:.2f}", detail=detail, data={"turns": rows})
+    spent: dict[str, float] = {}
+    detail = []
+    for row in rows:
+        session, so_far = str(row["session_id"]), row["total_cost_usd"] or 0
+        turn_cost = so_far - spent.get(session, 0)  # a resumed session reports its running total
+        spent[session] = so_far
+        detail.append(f"  {row['phase']:<10} {row['wall_s'] / 60:5.1f}m  ${turn_cost:.2f}")
+    cost = sum(spent.values())
+    return Score(headline=f"{len(rows)} turn(s)  {wall:.0f}m  ${cost:.2f}", detail=tuple(detail), data={"turns": rows})
