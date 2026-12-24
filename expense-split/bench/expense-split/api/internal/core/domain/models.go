@@ -29,3 +29,10 @@ type Expense struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
+
+// Balance represents what a member of a group is owed or owes, worked out from its expenses.
+type Balance struct {
+	MemberID string
+	// AmountCents is positive when the others owe the member, and negative when the member owes.
+	AmountCents int64
+}

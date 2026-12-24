@@ -55,7 +55,16 @@ class Expense(Record):
     updatedAt = Opaque(str, why="the clock says when")
 
 
-unread_expenses = Unseen(Expense, kind="runtime", why="No call reads a recorded expense back yet.")
+class Balance(Record):
+    """What one member of a group is owed, or owes when the amount is negative."""
+
+    memberId = Opaque(str, why="the member's own id")
+    amountCents = Field(int)
+
+
+unread_expenses = Unseen(
+    Expense, kind="runtime", why="No call gives a recorded expense back. The settlement gives only what it adds up to."
+)
 
 
 class Groups(State[Group, GroupsCollection]):

@@ -38,7 +38,7 @@ Shows who is in a group.
 
 For the friend.
 
-Returns every member of that group, in no set order, and nobody of another group. A group nobody joined gives an empty list.
+Returns every member of that group, in the order they joined, and nobody of another group. A group nobody joined gives an empty list.
 
 ## Never knows
 

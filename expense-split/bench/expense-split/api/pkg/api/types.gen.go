@@ -12,6 +12,13 @@ type AddMemberRequest struct {
 	Name string `json:"name"`
 }
 
+// Balance defines model for Balance.
+type Balance struct {
+	// AmountCents A positive amount is owed to the member, a negative one is owed by them.
+	AmountCents int64  `json:"amountCents"`
+	MemberId    string `json:"memberId"`
+}
+
 // CreateExpenseRequest defines model for CreateExpenseRequest.
 type CreateExpenseRequest struct {
 	AmountCents int64  `json:"amountCents"`

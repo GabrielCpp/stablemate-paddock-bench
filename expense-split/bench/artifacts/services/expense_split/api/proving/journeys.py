@@ -3,10 +3,12 @@ from services.expense_split.api.expenses import CreateExpense
 from services.expense_split.api.groups import CreateGroup, GetGroup
 from services.expense_split.api.members import AddMember, ListMembers
 from services.expense_split.api.proving.fixtures import new_group, new_member
-from services.expense_split.api.shared.problems import NotFound
+from services.expense_split.api.settlement import GetSettlement
+from services.expense_split.api.shared.problems import Failed, NotFound
 from services.expense_split.shared.actors import friend
 
 NOBODY = "00000000-0000-0000-0000-000000000000"
+MOST_CENTS = 2**63 - 1
 
 
 class FriendsRecordWhatOneOfThemPaid(Journey):
@@ -50,3 +52,19 @@ class AnUnknownGroupTakesNothing(Journey):
             friend, groupId=NOBODY, payerId=ana.id, amountCents=100, description="Fuel", expect=NotFound
         )
         assert told.detail == "group not found"
+
+
+class ATotalTooLargeGivesNoBalance(Journey):
+    """A group whose expenses pass what a 64-bit number holds is told no balance, not a wrong one."""
+
+    def steps(self):
+        ana = yield new_member()
+        ben = yield AddMember.by(friend, groupId=ana.groupId, name="Ben")
+        yield CreateExpense.by(friend, groupId=ana.groupId, payerId=ana.id, amountCents=MOST_CENTS, description="House")
+        settled = yield GetSettlement.by(friend, groupId=ana.groupId)
+        assert [(one.memberId, one.amountCents) for one in settled.items] == [
+            (ana.id, MOST_CENTS // 2),
+            (ben.id, -(MOST_CENTS // 2)),
+        ]
+        yield CreateExpense.by(friend, groupId=ana.groupId, payerId=ana.id, amountCents=1, description="Gum")
+        yield GetSettlement.by(friend, groupId=ana.groupId, expect=Failed)

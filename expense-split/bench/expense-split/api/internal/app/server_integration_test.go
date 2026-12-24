@@ -342,6 +342,29 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		}
 		require.ElementsMatch(t, []string{"Alice", "Bob", "Carol"}, names)
 	})
+
+	// Ids are random, so six members come back in join order by chance once in 720 runs.
+	t.Run("ShouldListMembersInTheOrderTheyJoined", func(t *testing.T) {
+		groupID := createGroup(t)
+		joined := []string{"Zoe", "Ana", "Finn", "Ben", "Eve", "Dan"}
+		for _, name := range joined {
+			resp := addMember(t, groupID, name)
+			defer func() { _ = resp.Body.Close() }()
+			require.Equal(t, http.StatusCreated, resp.StatusCode)
+		}
+
+		listResp := listMembers(t, groupID)
+		defer func() { _ = listResp.Body.Close() }()
+		require.Equal(t, http.StatusOK, listResp.StatusCode)
+
+		var members []api.Member
+		require.NoError(t, json.NewDecoder(listResp.Body).Decode(&members))
+		names := make([]string, 0, len(members))
+		for _, m := range members {
+			names = append(names, m.Name)
+		}
+		require.Equal(t, joined, names)
+	})
 }
 
 func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T) {
@@ -472,5 +495,120 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		resp := callFunction(t, data)
 		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+}
+
+func TestIntegration_Settlement_ShouldHandleEndToEndScenarios(t *testing.T) {
+	ts := setupTestServer(t)
+
+	post := func(t *testing.T, path string, req, created any) {
+		t.Helper()
+		body, err := json.Marshal(req)
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+path, "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, http.StatusCreated, resp.StatusCode)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(created))
+	}
+
+	get := func(t *testing.T, path string) (int, string) {
+		t.Helper()
+		resp, err := http.Get(ts.URL + path) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return resp.StatusCode, string(body)
+	}
+
+	join := func(t *testing.T, groupID, name string) string {
+		t.Helper()
+		var m api.Member
+		post(t, "/groups/"+groupID+"/members", api.AddMemberRequest{Name: name}, &m)
+		return m.Id
+	}
+
+	newGroup := func(t *testing.T, names ...string) (string, []string) {
+		t.Helper()
+		var g api.Group
+		post(t, "/groups", api.CreateGroupRequest{Name: "Lake weekend"}, &g)
+		ids := make([]string, 0, len(names))
+		for _, name := range names {
+			ids = append(ids, join(t, g.Id, name))
+		}
+		return g.Id, ids
+	}
+
+	pay := func(t *testing.T, groupID, payerID string, amountCents int64) {
+		t.Helper()
+		var e api.Expense
+		post(t, "/groups/"+groupID+"/expenses", api.CreateExpenseRequest{PayerId: payerID, AmountCents: amountCents, Description: "Dinner"}, &e)
+	}
+
+	requireSettlement := func(t *testing.T, groupID string, memberIDs []string, amounts ...int64) {
+		t.Helper()
+		status, body := get(t, "/groups/"+groupID+"/settlement")
+		require.Equal(t, http.StatusOK, status)
+		var got []api.Balance
+		require.NoError(t, json.Unmarshal([]byte(body), &got))
+		want := make([]api.Balance, 0, len(memberIDs))
+		for i, id := range memberIDs {
+			want = append(want, api.Balance{MemberId: id, AmountCents: amounts[i]})
+		}
+		require.Equal(t, want, got)
+	}
+
+	t.Run("ShouldReturnZeroes_WhenGroupHasNoExpense", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+
+		requireSettlement(t, groupID, ids, 0, 0, 0)
+	})
+
+	t.Run("ShouldReturnEmptyArray_WhenGroupHasNoMember", func(t *testing.T) {
+		groupID, _ := newGroup(t)
+
+		status, body := get(t, "/groups/"+groupID+"/settlement")
+
+		require.Equal(t, http.StatusOK, status)
+		require.JSONEq(t, `[]`, body)
+	})
+
+	t.Run("ShouldReturn404_WhenGroupDoesNotExist", func(t *testing.T) {
+		status, body := get(t, "/groups/does-not-exist/settlement")
+
+		require.Equal(t, http.StatusNotFound, status)
+		require.JSONEq(t, `{"type":"about:blank#not-found","title":"Not Found","status":404,"detail":"group not found"}`, body)
+	})
+
+	t.Run("ShouldChargePayerTheLeftoverCent_WhenOneIsLeft", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[0], 100)
+
+		requireSettlement(t, groupID, ids, 66, -33, -33)
+	})
+
+	t.Run("ShouldChargeFromTheTopOfTheList_WhenPayerIsNotFirst", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[1], 200)
+
+		requireSettlement(t, groupID, ids, -67, 133, -66)
+	})
+
+	t.Run("ShouldShareEarlierExpenses_WhenAMemberJoinsLate", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[0], 9000)
+		ids = append(ids, join(t, groupID, "Dan"))
+
+		requireSettlement(t, groupID, ids, 6750, -2250, -2250, -2250)
+	})
+
+	t.Run("ShouldIgnoreExpensesOfOtherGroups", func(t *testing.T) {
+		otherID, otherIDs := newGroup(t, "Ana", "Ben")
+		pay(t, otherID, otherIDs[0], 5000)
+		groupID, ids := newGroup(t, "Chloe", "Dan")
+		pay(t, groupID, ids[0], 1000)
+
+		requireSettlement(t, groupID, ids, 500, -500)
 	})
 }
