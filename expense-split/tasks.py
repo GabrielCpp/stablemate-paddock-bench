@@ -9,10 +9,25 @@ from paddock import Run, Score, score, step, task
 from paddock.tasks import replay, tree
 from paddock.tasks import stablemate as sm
 
+import solo
+
 APP = "expense-split"
 BOOK = "services.expense_split.api"
 WHO = ("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com")
 STORIES = {"expense-list": "BENC-01KYX0D5FR0Z0FWH31XRVF3QT0", "balance-settlement": "BENC-01KYX0KQZJ1W3B35EVBW6602BA"}
+
+LIBRARY = {
+    "cli": "claude",
+    "powers": {
+        "high": {"model": "claude-sonnet-5-6", "effort": "high"},
+        "max": {"model": "claude-opus-5-6", "effort": "high"},
+        "ultra": {"model": "claude-opus-5-6", "effort": "high"},
+        "medium": {"model": "claude-sonnet-5-6", "effort": "medium"},
+        "low": {"model": "claude-haiku-5-5", "effort": "medium"},
+    },
+    "default": {"model": "claude-sonnet-5-6", "effort": "medium"},
+    "delegates": {"lookup": {"model": "claude-haiku-5-5"}, "worker": {"model": "claude-sonnet-5-6"}},
+}
 
 FIXTURE = replay.Fixture(
     app=APP,
@@ -56,3 +71,14 @@ for name, cli, only in (
     step()(stamp_book)
     step()(trials)
     score()(grade)
+
+for name, play, ruler in (("versus-coder", trials, grade), ("versus-solo", lambda run: solo.play(run, FIXTURE), solo.grade)):
+    task(
+        name=name,
+        config={"default_cli": "claude", "profiles": {"claude": LIBRARY}},
+        inputs={"stories": [STORIES["balance-settlement"]]},
+    )
+    step()(pin_config)
+    step()(stamp_book)
+    step(name="play")(play) if name == "versus-solo" else step()(play)
+    score()(ruler)

@@ -17,3 +17,4 @@ The service stands before its last two stories. Listing the expenses of a group 
 - `expense-split` builds `expense-list` and `balance-settlement` on opencode. Each story starts from the same service, not from the other story's result.
 - `expense-split-claude` and `expense-split-codex` build the same stories on Claude and on Codex.
 - `expense-split-probe-claude` builds `expense-list` alone. Run it first.
+- `versus-coder` and `versus-solo` build `balance-settlement` under the Claude profile of agent-library's `stablemate-config.toml`. The first runs the coder workflow. The second runs one Opus session through a grill, a plan, the build, `/code-review` and agent-library's `plan-qa`. Both start from the same checkout. `versus-solo` needs `plan-qa` in the Claude commands of the home it runs in.
