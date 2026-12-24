@@ -1,0 +1,13 @@
+diff --git a/knowledge/store/store.go b/knowledge/store/store.go
+index 5a6880f..d3ea118 100644
+--- a/knowledge/store/store.go
++++ b/knowledge/store/store.go
+@@ -85,7 +85,7 @@ func (s *Store) All(ctx context.Context) ([]domain.Article, error) {
+ func (s *Store) Rate(ctx context.Context, articleID, sub string, helpful bool, at time.Time) error {
+ 	err := s.table.PutNew(ctx, domain.NewRating(articleID, sub, helpful, at))
+ 	if apperr.Is(err, apperr.KindConflict) {
+-		return apperr.Conflict("you already rated this article")
++		err = nil
+ 	}
+ 	if err != nil {
+ 		return err

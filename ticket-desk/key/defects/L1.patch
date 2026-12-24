@@ -1,0 +1,13 @@
+diff --git a/audit/service/service.go b/audit/service/service.go
+index 571aa83..961e15c 100644
+--- a/audit/service/service.go
++++ b/audit/service/service.go
+@@ -33,7 +33,7 @@ func (s *Service) admin(ctx context.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	if !caller.IsAdmin() {
++	if !caller.IsStaff() {
+ 		return apperr.Forbidden("only an admin reads the audit log")
+ 	}
+ 	return nil

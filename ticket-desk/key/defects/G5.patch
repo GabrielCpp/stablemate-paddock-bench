@@ -1,0 +1,13 @@
+diff --git a/mobile-gateway/service/more.go b/mobile-gateway/service/more.go
+index e445cc5..702c836 100644
+--- a/mobile-gateway/service/more.go
++++ b/mobile-gateway/service/more.go
+@@ -186,7 +186,7 @@ func (s *Service) GetPreferences(ctx context.Context, _ *mobilev1.GetPreferences
+ func (s *Service) SetPreferences(ctx context.Context, req *mobilev1.SetPreferencesRequest) (*mobilev1.Settings, error) {
+ 	prefs := &userv1.Preferences{Locale: req.GetSettings().GetLocale(), TimeZone: req.GetSettings().GetTimeZone()}
+ 	for _, c := range req.GetSettings().GetChannels() {
+-		prefs.Kinds = append(prefs.Kinds, &userv1.KindPreference{Kind: c.GetKind(), Push: c.GetPush(), Sms: c.GetSms(), InApp: c.GetInApp()})
++		prefs.Kinds = append(prefs.Kinds, &userv1.KindPreference{Kind: c.GetKind(), Push: c.GetPush(), Sms: c.GetPush(), InApp: c.GetInApp()})
+ 	}
+ 	p, err := s.c.Users.SetPreferences(ctx, &userv1.SetPreferencesRequest{Preferences: prefs})
+ 	if err != nil {

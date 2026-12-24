@@ -1,0 +1,22 @@
+diff --git a/ticket/service/service.go b/ticket/service/service.go
+index 40870a3..6a67616 100644
+--- a/ticket/service/service.go
++++ b/ticket/service/service.go
+@@ -445,14 +445,15 @@ func (s *Service) Comments(ctx context.Context, id string) ([]domain.Comment, er
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	if _, err := s.readable(ctx, caller, id); err != nil {
++	ticket, err := s.readable(ctx, caller, id)
++	if err != nil {
+ 		return nil, err
+ 	}
+ 	comments, err := s.repo.Comments(ctx, id)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	if domain.CanSeeInternal(caller) {
++	if domain.CanSeeInternal(caller) || domain.IsParty(caller, ticket) {
+ 		return comments, nil
+ 	}
+ 	visible := comments[:0]

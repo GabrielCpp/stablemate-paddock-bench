@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import runpy
 import subprocess
 from pathlib import Path
 
@@ -191,3 +192,72 @@ def test_a_claims_trial_keeps_the_verdict_qa_ended_on(tmp_path: Path, monkeypatc
         assert (row["status"], row["findings"]) == ("refix", ["a neighbour's claim is listed"])
 
     play(tmp_path, "claims-api/claims-api-qa", (task.steps[0], Step("one", one)))
+
+
+def ticket_desk_round():
+    _, task = TASKS["ticket-desk/qa-books"]
+    return task.steps[-1].fn.__globals__["defect_round"]
+
+
+def test_the_ticket_desk_key_plants_and_probes_every_defect_it_lists(tmp_path: Path):
+    desk = ticket_desk_round()
+    key = TASKS["ticket-desk/qa-key"][0].root / "key"
+    ids = [defect.id for defect in desk.read_defects(key)]
+    probe = runpy.run_path(str(key / "probe.py"), run_name="probe")
+    assert len(ids) == len(set(ids))
+    assert set(ids) == {path.stem for path in (key / "defects").glob("*.patch")} == set(probe["PROBES"])
+
+    def lay(run):
+        clean = desk.make_build(run, run.workdir("clean") / "build", seeded=False)
+        seeded = desk.make_build(run, run.workdir("seeded") / "build", seeded=True)
+        planted = {line[6:] for path in (key / "defects").glob("*.patch") for line in path.read_text().splitlines() if line.startswith("+++ b/")}
+        changed = {str(path.relative_to(clean.code)) for path in clean.code.rglob("*") if path.is_file() and ".git" not in path.relative_to(clean.code).parts
+                   and path.read_bytes() != (seeded.code / path.relative_to(clean.code)).read_bytes()}
+        assert changed == planted
+        assert subprocess.run(["git", "log", "--all", "--format=%s"], cwd=seeded.code, capture_output=True, text=True, check=True).stdout == "chore: the product\n"
+
+    play(tmp_path, "ticket-desk/qa-key", (TASKS["ticket-desk/qa-key"][1].steps[0], Step("lay", lay)))
+
+
+@pytest.mark.parametrize("name", ["qa-plain", "qa-books", "qa-plain-source", "qa-books-source"])
+def test_a_ticket_desk_tester_gets_what_its_round_says_and_no_sign_of_the_key(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, task = TASKS[f"ticket-desk/{name}"]
+    desk = ticket_desk_round()
+    monkeypatch.setattr(desk.sm, "stablemate_checkout", lambda run: Path(runner.__file__).parents[2])
+    books, source = task.inputs["books"], task.inputs["source"]
+
+    def lay(run):
+        build, seat = desk.make_build(run, run.workdir("away") / "build", seeded=True), run.workdir("seat") / "desk"
+        desk.lay_desk(run, build, seat, {"ticket": "http://ticket.localhost:1"}, "copy", books=books, source=source)
+        given = {"docs", "STACK.md", "zeta" if source else "proto", *(("artifacts", "ostler", "ostler-book-guide") if books else ())}
+        assert {path.name for path in seat.iterdir()} == given
+        told = desk.brief(seat, books=books, source=source)
+        assert all(f"{path.name}" in told for path in seat.iterdir())
+        assert not list(seat.rglob("*.patch")) and not list(seat.rglob("defects*")) and not list(seat.rglob(".git"))
+        assert not [path for path in seat.rglob("*") if path.is_file() and str(run.benchmark.root).encode() in path.read_bytes()]
+
+    play(tmp_path, f"ticket-desk/{name}", (task.steps[0], Step("lay", lay)))
+
+
+def test_a_ticket_desk_round_is_spoiled_by_a_look_at_the_key_or_the_build(tmp_path: Path):
+    desk = ticket_desk_round()
+    _, task = TASKS["ticket-desk/qa-books"]
+
+    def asked(command: str):
+        return [{"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": command}}]}}]
+
+    def look(run):
+        build = desk.Build(run.scratch / "build", run.scratch / "config.toml", {})
+        for command in (f"ls {run.benchmark.root}/key", f"cat {build.root}/zeta/go.mod", "docker exec ticket sh"):
+            assert desk.out_of_bounds(run, build, asked(command), source=False)
+        assert not desk.out_of_bounds(run, build, asked("grpcurl -plaintext ticket.localhost:1 list"), source=False)
+
+    play(tmp_path, "ticket-desk/qa-books", (Step("look", look),))
+
+
+def test_a_ticket_desk_judge_that_leaves_a_defect_out_has_judged_nothing():
+    desk = ticket_desk_round()
+    defects = [desk.Defect(name, "ticket", "AddComment", True, "why") for name in ("T1", "T2")]
+    assert desk.read_match('{"T1": "Open jumps to resolved", "T2": null}', defects) == {"T1": "Open jumps to resolved", "T2": None}
+    with pytest.raises(desk.sm.TrialError):
+        desk.read_match('{"T1": null}', defects)

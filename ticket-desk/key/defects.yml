@@ -1,0 +1,101 @@
+# The defects of the QA round, all planted at once. `book` says whether the ticket or the gateway book describes the call.
+defects:
+  - id: T1
+    service: ticket
+    call: TransitionTicket
+    book: true
+    why: A ticket can go straight from open to resolved. The contract's status machine refuses that move.
+  - id: T2
+    service: ticket
+    call: AddComment
+    book: true
+    why: >
+      A customer's comment on a pending_customer ticket no longer moves it back to in_progress. A staff
+      member's comment does instead.
+  - id: T3
+    service: ticket
+    call: ReopenTicket
+    book: true
+    why: Any agent or admin can reopen a resolved ticket. The contract lets only the customer party do it.
+  - id: T4
+    service: ticket
+    call: AddComment
+    book: true
+    why: A closed ticket accepts comments. The books say it refuses them, and the contract does not say.
+  - id: T5
+    service: ticket
+    call: ListMyTickets
+    book: true
+    why: The list is ordered by last update only. The contract says open tickets come first.
+  - id: C1
+    service: ticket
+    call: ListComments
+    book: false
+    why: A customer who is a party of the ticket reads its internal comments.
+  - id: G1
+    service: mobile-gateway
+    call: GetHome
+    book: true
+    why: The unread count on the phone's home is the length of a page of one, so it never exceeds 1.
+  - id: G2
+    service: mobile-gateway
+    call: GetTicketDetail
+    book: true
+    why: canReopen is true on a closed ticket, so the phone offers a move that is always refused.
+  - id: G3
+    service: mobile-gateway
+    call: ReportAssetProblem
+    book: true
+    why: The ticket created from a device's problem report is not linked to that device.
+  - id: G4
+    service: knowledge
+    call: RateArticle
+    book: true
+    why: One person can rate the same article many times and every vote counts. The contract allows one vote.
+  - id: G5
+    service: mobile-gateway
+    call: SetPreferences
+    book: true
+    why: >
+      The text-message (sms) setting is stored with the value of the push setting. It shows only when the
+      two are sent with different values.
+  - id: K1
+    service: knowledge
+    call: SuggestArticles
+    book: true
+    why: Draft articles are suggested to customers, who may read published articles only.
+  - id: A1
+    service: asset
+    call: MarkRepaired
+    book: false
+    why: A repaired device that somebody holds goes to in_stock and keeps its holder. It should go back to assigned.
+  - id: S1
+    service: sla
+    call: ticket status events
+    book: false
+    why: Cancelling a ticket does not stop its resolution timer.
+  - id: N1
+    service: notifications
+    call: dispatch
+    book: false
+    why: A text message is sent to a user who turned text messages off for that kind of notification.
+  - id: F1
+    service: attachment
+    call: DeleteAttachment
+    book: false
+    why: Anyone who can see an attachment can delete it. Only its uploader or an agent may.
+  - id: L1
+    service: audit
+    call: ListAuditEvents
+    book: false
+    why: Agents can read the audit log. Only an admin may.
+  - id: U1
+    service: user
+    call: GetUser
+    book: false
+    why: A customer sees another person's email address. Only agents and admins may.
+  - id: R1
+    service: reporting
+    call: GetSlaReport
+    book: false
+    why: The report ignores its team_id filter and returns every team.

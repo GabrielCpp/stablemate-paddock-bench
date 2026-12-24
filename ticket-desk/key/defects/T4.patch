@@ -1,0 +1,13 @@
+diff --git a/ticket/service/service.go b/ticket/service/service.go
+index 40870a3..1c5c316 100644
+--- a/ticket/service/service.go
++++ b/ticket/service/service.go
+@@ -412,7 +412,7 @@ func (s *Service) AddComment(ctx context.Context, in CommentInput) (domain.Comme
+ 		return domain.Comment{}, apperr.Invalid("comment is longer than %d characters", maxCommentLength)
+ 	case in.Internal && !domain.CanPostInternal(caller):
+ 		return domain.Comment{}, apperr.Forbidden("only agents write internal comments")
+-	case !domain.AcceptsComments(ticket.Status):
++	case ticket.Status == domain.StatusCancelled:
+ 		return domain.Comment{}, apperr.Conflict("ticket %s is %s", ticket.ID, ticket.Status)
+ 	}
+ 	comment := domain.NewComment(ticket.ID, s.ids.NewID(), caller.Sub, body, in.Internal, s.clock.Now())

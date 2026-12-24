@@ -1,0 +1,19 @@
+diff --git a/attachment/service/service.go b/attachment/service/service.go
+index 95fec49..c97c190 100644
+--- a/attachment/service/service.go
++++ b/attachment/service/service.go
+@@ -246,13 +246,10 @@ func (s *Service) ownerAccess(ctx context.Context, caller userdir.Caller, kind,
+ }
+ 
+ func (s *Service) Delete(ctx context.Context, id string) error {
+-	caller, a, err := s.load(ctx, id)
++	_, a, err := s.load(ctx, id)
+ 	if err != nil {
+ 		return err
+ 	}
+-	if a.UploaderID != caller.Sub && !caller.IsStaff() {
+-		return apperr.Forbidden("only the uploader or an agent deletes an attachment")
+-	}
+ 	if err := s.objects.Delete(ctx, a.S3Key); err != nil {
+ 		return err
+ 	}

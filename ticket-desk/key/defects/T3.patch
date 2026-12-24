@@ -1,0 +1,13 @@
+diff --git a/ticket/service/service.go b/ticket/service/service.go
+index 40870a3..a1adb2a 100644
+--- a/ticket/service/service.go
++++ b/ticket/service/service.go
+@@ -354,7 +354,7 @@ func (s *Service) Reopen(ctx context.Context, id string) (domain.Ticket, error)
+ 	if err != nil {
+ 		return domain.Ticket{}, err
+ 	}
+-	if !domain.CanReopenTicket(caller, ticket) {
++	if !caller.IsStaff() && !domain.CanReopenTicket(caller, ticket) {
+ 		return domain.Ticket{}, apperr.Forbidden("only the customer reopens a ticket")
+ 	}
+ 	if !domain.CanReopen(ticket.Status, ticket.ResolvedAt, s.clock.Now(), s.opts.ReopenWindow) {

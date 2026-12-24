@@ -1,0 +1,13 @@
+diff --git a/mobile-gateway/domain/labels.go b/mobile-gateway/domain/labels.go
+index 6287bf9..3cb704b 100644
+--- a/mobile-gateway/domain/labels.go
++++ b/mobile-gateway/domain/labels.go
+@@ -33,7 +33,7 @@ func CanComment(status string) bool {
+ }
+ 
+ func CanReopen(status string) bool {
+-	return status == "resolved"
++	return status == "resolved" || status == "closed"
+ }
+ 
+ func Open(status string) bool {

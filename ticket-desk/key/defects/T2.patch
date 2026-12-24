@@ -1,0 +1,13 @@
+diff --git a/ticket/service/service.go b/ticket/service/service.go
+index 40870a3..431ac4d 100644
+--- a/ticket/service/service.go
++++ b/ticket/service/service.go
+@@ -419,7 +419,7 @@ func (s *Service) AddComment(ctx context.Context, in CommentInput) (domain.Comme
+ 	comment.AttachmentIDs = in.AttachmentIDs
+ 	comment.Mentions = s.mentions(ctx, body, caller.Sub)
+ 	updated := ticket
+-	if !caller.IsStaff() && domain.ResumesOnCustomerReply(ticket.Status) {
++	if caller.IsStaff() && domain.ResumesOnCustomerReply(ticket.Status) {
+ 		updated.Status = domain.StatusInProgress
+ 	}
+ 	if _, err := s.commit(ctx, caller.Sub, ticket, mutation{ticket: updated, comments: []domain.Comment{comment}}); err != nil {

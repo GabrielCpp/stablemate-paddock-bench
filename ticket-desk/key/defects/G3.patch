@@ -1,0 +1,12 @@
+diff --git a/mobile-gateway/service/more.go b/mobile-gateway/service/more.go
+index e445cc5..08c9d95 100644
+--- a/mobile-gateway/service/more.go
++++ b/mobile-gateway/service/more.go
+@@ -85,7 +85,6 @@ func (s *Service) ReportAssetProblem(ctx context.Context, req *mobilev1.ReportAs
+ 		Title:       title,
+ 		Description: req.GetDescription(),
+ 		Category:    ticketv1.TicketCategory_TICKET_CATEGORY_HARDWARE,
+-		AssetIds:    []string{asset.GetId()},
+ 	})
+ 	if err != nil {
+ 		return nil, err

@@ -40,7 +40,7 @@ Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the t
 | expense-split | Does the coder converge when it builds a story on a service that already has a book? |
 | link-shortener | Can genesis, author and coder build a small Go service from a milestone? |
 | map-generator | What is left of a design after several small changes, each made alone? |
-| ticket-desk | Does the book flow hold up on a multi-repo, multi-stack product? |
+| ticket-desk | Does the book flow hold up on a multi-repo, multi-stack product, and do its books help an agent asked to QA it? |
 
 ## Running
 

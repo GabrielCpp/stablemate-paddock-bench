@@ -1,0 +1,14 @@
+diff --git a/asset/service/service.go b/asset/service/service.go
+index dc8d999..3492c04 100644
+--- a/asset/service/service.go
++++ b/asset/service/service.go
+@@ -218,9 +218,6 @@ func (s *Service) MarkRepaired(ctx context.Context, id, ticketID string) (domain
+ 			return apperr.Conflict("asset %s is %s", a.ID, a.Status)
+ 		}
+ 		a.Status = domain.StatusInStock
+-		if a.HolderID != "" {
+-			a.Status = domain.StatusAssigned
+-		}
+ 		return nil
+ 	})
+ }

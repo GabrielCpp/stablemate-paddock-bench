@@ -1,0 +1,13 @@
+diff --git a/sla/service/events.go b/sla/service/events.go
+index c41125f..11db0ea 100644
+--- a/sla/service/events.go
++++ b/sla/service/events.go
+@@ -170,7 +170,7 @@ func (s *Service) transition(ctx context.Context, timer domain.Timer, ev bus.Tic
+ 		switch toStatus {
+ 		case "pending_customer":
+ 			changed = timer.Pause(cal, now) || changed
+-		case "resolved", "closed", "cancelled":
++		case "resolved", "closed":
+ 			changed = timer.Stop(cal, now) || changed
+ 		default:
+ 			if timer.Kind == domain.KindResolution && fromStatus == "resolved" {

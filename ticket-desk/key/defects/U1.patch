@@ -1,0 +1,13 @@
+diff --git a/user/service/service.go b/user/service/service.go
+index 9c6210a..961f896 100644
+--- a/user/service/service.go
++++ b/user/service/service.go
+@@ -108,7 +108,7 @@ func (s *Service) Get(ctx context.Context, sub string) (View, error) {
+ 	if err != nil {
+ 		return View{}, err
+ 	}
+-	return View{User: user, ShowEmail: caller.Staff() || caller.User.Sub == user.Sub, ShowPhone: caller.System || caller.User.Sub == user.Sub}, nil
++	return View{User: user, ShowEmail: true, ShowPhone: caller.System || caller.User.Sub == user.Sub}, nil
+ }
+ 
+ func (s *Service) lookup(ctx context.Context, sub string) (domain.User, error) {

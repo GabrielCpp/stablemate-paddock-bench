@@ -8,6 +8,7 @@ import shutil
 import time
 from pathlib import Path
 
+import defect_round
 from paddock import Run, Score, score, step, task
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
@@ -197,3 +198,42 @@ for _task, (_service, _kind, _repo, _folder, _profile) in FLOWS.items():
     @score()
     def flow_score(run: Run) -> Score:
         return _flow_score(run)
+
+
+HUNTS = {
+    "qa-plain": {"books": False, "source": False},
+    "qa-books": {"books": True, "source": False},
+    "qa-plain-source": {"books": False, "source": True},
+    "qa-books-source": {"books": True, "source": True},
+}
+
+for _task, _given in {"qa-key": {}, **HUNTS}.items():
+    task(name=_task, lock="ticket-desk-stack", inputs=_given)
+
+    @step(name="pin_config")
+    def pin_config_qa(run: Run) -> None:
+        sm.pin_config(run)
+
+    if _task == "qa-key":
+
+        @step(name="prove")
+        def prove(run: Run) -> None:
+            defect_round.prove_key(run)
+
+        @score()
+        def key_score(run: Run) -> Score:
+            return defect_round.score_key(run)
+
+    else:
+
+        @step(name="hunt")
+        def hunt(run: Run) -> None:
+            defect_round.hunt(run)
+
+        @step(name="match")
+        def match(run: Run) -> None:
+            defect_round.match(run)
+
+        @score()
+        def hunt_score(run: Run) -> Score:
+            return defect_round.score_hunt(run)

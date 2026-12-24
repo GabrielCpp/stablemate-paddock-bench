@@ -1,0 +1,14 @@
+diff --git a/ticket/service/service.go b/ticket/service/service.go
+index 40870a3..2d9039b 100644
+--- a/ticket/service/service.go
++++ b/ticket/service/service.go
+@@ -333,7 +333,8 @@ func (s *Service) Transition(ctx context.Context, in TransitionInput) (domain.Ti
+ 	if err != nil {
+ 		return domain.Ticket{}, err
+ 	}
+-	if !domain.CanTransition(ticket.Status, in.To) {
++	direct := ticket.Status == domain.StatusOpen && in.To == domain.StatusResolved
++	if !direct && !domain.CanTransition(ticket.Status, in.To) {
+ 		return domain.Ticket{}, apperr.Conflict("cannot move ticket %s from %s to %s", ticket.ID, ticket.Status, in.To)
+ 	}
+ 	updated := ticket

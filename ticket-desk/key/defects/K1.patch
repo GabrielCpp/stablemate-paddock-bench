@@ -1,0 +1,13 @@
+diff --git a/knowledge/domain/article.go b/knowledge/domain/article.go
+index 72c0fcd..8b01d05 100644
+--- a/knowledge/domain/article.go
++++ b/knowledge/domain/article.go
+@@ -188,7 +188,7 @@ func Suggest(articles []Article, title, category string) []Article {
+ 	}
+ 	hits := make([]ranked, 0, len(articles))
+ 	for _, a := range articles {
+-		if a.Status != StatusPublished {
++		if a.Status == StatusArchived {
+ 			continue
+ 		}
+ 		score := a.Score(tokens) * 10

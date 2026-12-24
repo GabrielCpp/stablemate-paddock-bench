@@ -1,0 +1,13 @@
+diff --git a/reporting/service/service.go b/reporting/service/service.go
+index bda3215..fcc4555 100644
+--- a/reporting/service/service.go
++++ b/reporting/service/service.go
+@@ -101,7 +101,7 @@ func (s *Service) Sla(ctx context.Context, team string, from, to time.Time) (dom
+ 	if _, err := s.caller(ctx, false); err != nil {
+ 		return domain.SlaReport{}, err
+ 	}
+-	return s.sla(ctx, team, s.period(from, to))
++	return s.sla(ctx, "", s.period(from, to))
+ }
+ 
+ func (s *Service) sla(ctx context.Context, team string, period domain.Period) (domain.SlaReport, error) {

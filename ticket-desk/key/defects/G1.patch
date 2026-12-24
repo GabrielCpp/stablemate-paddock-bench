@@ -1,0 +1,13 @@
+diff --git a/mobile-gateway/service/service.go b/mobile-gateway/service/service.go
+index 7e3c8bf..f4df2a1 100644
+--- a/mobile-gateway/service/service.go
++++ b/mobile-gateway/service/service.go
+@@ -119,7 +119,7 @@ func (s *Service) GetHome(ctx context.Context, _ *mobilev1.GetHomeRequest) (*mob
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	out.UnreadCount = unread.GetUnreadCount()
++	out.UnreadCount = int32(len(unread.GetNotifications()))
+ 	assets, err := s.c.Assets.ListMyAssets(ctx, &assetv1.ListMyAssetsRequest{})
+ 	if err != nil {
+ 		return nil, err

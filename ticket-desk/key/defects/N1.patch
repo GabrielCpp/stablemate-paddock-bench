@@ -1,0 +1,22 @@
+diff --git a/notifications/handlers/dispatch.go b/notifications/handlers/dispatch.go
+index 08fcfc8..02f36cd 100644
+--- a/notifications/handlers/dispatch.go
++++ b/notifications/handlers/dispatch.go
+@@ -111,7 +111,7 @@ func (d *Dispatch) deliver(ctx context.Context, eventID string, at time.Time, ta
+ 	if err != nil {
+ 		return err
+ 	}
+-	push, sms, err := d.users.Preference(ctx, target.Recipient, target.Kind)
++	push, _, err := d.users.Preference(ctx, target.Recipient, target.Kind)
+ 	if err != nil {
+ 		return err
+ 	}
+@@ -123,7 +123,7 @@ func (d *Dispatch) deliver(ctx context.Context, eventID string, at time.Time, ta
+ 	if push && len(devices) > 0 {
+ 		channels = append(channels, domain.ChannelPush)
+ 	}
+-	if sms && person.Phone != "" {
++	if person.Phone != "" {
+ 		channels = append(channels, domain.ChannelSMS)
+ 	}
+ 	row := domain.NewNotification(eventID, at, target, channels)
