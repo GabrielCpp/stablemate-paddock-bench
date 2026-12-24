@@ -9,7 +9,7 @@ from services.zeta.mobile_gateway.home import card
 from services.zeta.mobile_gateway.tickets import remark
 from services.zeta.shared.caller import BadToken, CheckCaller, NoToken, SignedIn
 from services.zeta.ticket.finding import NoTicket, NotYours
-from services.zeta.ticket.handling import Finished, NotReopened, NoWords, Reopen, Reopened, Said, Say
+from services.zeta.ticket.handling import Finished, NotReopened, NotTheCustomer, NoWords, Reopen, Reopened, Said, Say
 from services.zeta.ticket.model.tickets import Ticket
 from services.zeta.ticket.saving import ChangedMeanwhile
 
@@ -84,6 +84,8 @@ class OpenAgainTicket(Endpoint):
             case _:
                 assert_never(self.caller)
         match self.reopened:
+            case NotTheCustomer():
+                return NotAllowed()
             case NoTicket():
                 return NotFound()
             case NotYours():

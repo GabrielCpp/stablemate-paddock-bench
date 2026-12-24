@@ -262,7 +262,7 @@ def lay_books(run: Run, build: Build, desk: Path, copy: str) -> None:
 
 
 def claude_turn(run: Run, prompt: str, *, cwd: Path, power: str, tools: str, log_name: str) -> list[dict[str, Any]]:
-    """One Claude turn with *tools* and none of the operator's own set-up: every event of it, the last one its result."""
+    """One Claude turn with *tools* and none of the operator's own set-up: every event of it, its result among them."""
     models = tomllib.loads(run.config.read_text(encoding="utf-8"))["profiles"]["claude"]["powers"][power]
     done = run.cli(
         "claude", "-p", prompt, "--safe-mode", "--strict-mcp-config", "--model", models["model"], "--effort", models["effort"],
@@ -277,9 +277,14 @@ def claude_turn(run: Run, prompt: str, *, cwd: Path, power: str, tools: str, log
             continue
         if isinstance(event, dict):
             events.append(event)
-    if not events or events[-1].get("type") != "result" or events[-1].get("is_error"):
+    if result_of(events).get("is_error", True):
         raise sm.TrialError(f"the Claude turn did not finish; log: {done.log}")
     return events
+
+
+def result_of(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """The event that ends a turn, empty when it has none. Claude may still report its own state after it."""
+    return next((event for event in reversed(events) if event.get("type") == "result"), {})
 
 
 def tool_inputs(events: list[dict[str, Any]]) -> list[str]:
@@ -326,7 +331,7 @@ def hunt(run: Run) -> None:
             raise sm.TrialError("the tester wrote no report.md")
         shutil.copy2(report, run.artifacts / "report.md")
         run.write_json(run.artifacts / "hunt.json", {
-            "minutes": minutes, "usd": events[-1].get("total_cost_usd") or 0.0, "usage": events[-1].get("usage"),
+            "minutes": minutes, "usd": result_of(events).get("total_cost_usd") or 0.0, "usage": result_of(events).get("usage"),
             "calls": len(tool_inputs(events)), "out_of_bounds": out_of_bounds(run, build, events, source=source),
         })
 
@@ -352,7 +357,7 @@ def match(run: Run) -> None:
     defects = read_defects(key_dir(run))
     report = (run.artifacts.parent / "hunt" / "report.md").read_text(encoding="utf-8")
     events = claude_turn(run, match_prompt(defects, report), cwd=run.workdir("match"), power="medium", tools="", log_name="judge")
-    run.write_json(run.artifacts / "match.json", read_match(str(events[-1].get("result")), defects))
+    run.write_json(run.artifacts / "match.json", read_match(str(result_of(events).get("result")), defects))
 
 
 def score_hunt(run: Run) -> Score:

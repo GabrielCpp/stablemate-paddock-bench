@@ -3,10 +3,11 @@ from __future__ import annotations
 from typing import Literal, assert_never
 
 from ostler.servicebook import Action, Answer, Carries, Condition, Field, From, Gives, Listed, Opaque, Rpc, Writes
-from services.third_party.company_sign_in.actors import agent, customer
+from services.third_party.company_sign_in.actors import agent, colleague, customer
 from services.zeta.shared.caller import BadToken, CheckCaller, NoToken, SignedIn
 from services.zeta.ticket.answers import (
     AgentsOnly,
+    CustomerOnly,
     InvalidToken,
     MissingCredentials,
     NotResolved,
@@ -166,18 +167,29 @@ class NotReopened(Gives):
     pass
 
 
+class NotTheCustomer(Gives):
+    pass
+
+
 class Reopen(Action):
     """Opens a resolved ticket again for the person who opened it first."""
 
-    type Outcome = NoTicket | NotYours | NotReopened | ChangedMeanwhile | Reopened
-    ticket: OpenToReader.Outcome = From(OpenToReader)
+    type Outcome = NotTheCustomer | NoTicket | NotYours | NotReopened | ChangedMeanwhile | Reopened
+    whose: Literal["theirs", "somebody else's", "a customer's, read by IT"] = Condition(
+        {"theirs": customer, "somebody else's": colleague, "a customer's, read by IT": agent},
+        code="ticket/domain/transitions.go::CanReopenTicket")
+    ticket: FindTicket.Outcome = From(FindTicket)
     saved: SaveOver.Outcome = From(SaveOver)
     source = "ticket/service/service.go::Reopen"
 
-    def result(self) -> NoTicket | NotYours | NotReopened | ChangedMeanwhile | tuple[Reopened, Writes]:
+    def result(self) -> NotTheCustomer | NoTicket | NotYours | NotReopened | ChangedMeanwhile | tuple[Reopened, Writes]:
         match self.ticket:
-            case NoTicket() | NotYours():
+            case NoTicket():
                 return self.ticket
+            case Found() if self.whose == "a customer's, read by IT":
+                return NotTheCustomer()
+            case Found() if self.whose == "somebody else's":
+                return NotYours()
             case Found(standing=standing):
                 if standing != "resolved":
                     return NotReopened()
@@ -196,14 +208,14 @@ class ReopenTicket(Rpc):
     """Opens a resolved ticket again, for the person whose problem came back."""
 
     method = "ticket.v1.TicketService/ReopenTicket"
-    by = customer
+    by = (customer, agent)
     metadata = {"authorization": CheckCaller.token}
     takes = {"ticket_id": Ticket.id}
     caller: CheckCaller.Outcome = From(CheckCaller)
     reopened: Reopen.Outcome = From(Reopen)
     source = "ticket/server/server.go::ReopenTicket"
 
-    def result(self) -> TicketReopened | TicketNotFound | TicketNotYours | NotResolved | RecordChanged | MissingCredentials | InvalidToken:
+    def result(self) -> TicketReopened | CustomerOnly | TicketNotFound | TicketNotYours | NotResolved | RecordChanged | MissingCredentials | InvalidToken:
         match self.caller:
             case NoToken():
                 return MissingCredentials()
@@ -214,6 +226,8 @@ class ReopenTicket(Rpc):
             case _:
                 assert_never(self.caller)
         match self.reopened:
+            case NotTheCustomer():
+                return CustomerOnly()
             case NoTicket():
                 return TicketNotFound()
             case NotYours():

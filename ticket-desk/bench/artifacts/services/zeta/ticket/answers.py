@@ -35,3 +35,7 @@ class NotResolved(Answer, code="FAILED_PRECONDITION", shape="ticket <ticket_id> 
 
 class TicketFinished(Answer, code="FAILED_PRECONDITION", shape="ticket <ticket_id> is closed"):
     pass
+
+
+class CustomerOnly(Answer, code="PERMISSION_DENIED", shape="only the customer reopens a ticket"):
+    pass

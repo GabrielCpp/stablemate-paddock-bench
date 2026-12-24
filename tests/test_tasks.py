@@ -261,3 +261,10 @@ def test_a_ticket_desk_judge_that_leaves_a_defect_out_has_judged_nothing():
     assert desk.read_match('{"T1": "Open jumps to resolved", "T2": null}', defects) == {"T1": "Open jumps to resolved", "T2": None}
     with pytest.raises(desk.sm.TrialError):
         desk.read_match('{"T1": null}', defects)
+
+
+def test_a_ticket_desk_turn_is_read_by_its_result_and_not_by_the_event_after_it():
+    desk = ticket_desk_round()
+    ended = {"type": "result", "is_error": False, "result": "done"}
+    assert desk.result_of([{"type": "system"}, ended, {"type": "system", "subtype": "task_summary"}]) == ended
+    assert desk.result_of([{"type": "system"}]) == {}
