@@ -1,6 +1,6 @@
 from typing import Literal, assert_never
 
-from ostler.servicebook import Action, Answer, Condition, Endpoint, Field, From, Gives, Validate, Writes
+from ostler.servicebook import Action, Answer, Carries, Condition, Endpoint, Field, From, Gives, Validate, Writes
 from services.expense_split.api.groups import FindGroup, FindGroupResult, GroupFound
 from services.expense_split.api.model.groups import (
     Expense,
@@ -59,6 +59,10 @@ class RecordExpense(Action):
         by_kind={"type": NotJson()},
         code="api/internal/core/services/expense/service.go::invalidExpenseFields",
     )
+    wording: Literal["in words", "only spaces"] = Condition(
+        {"in words": Expense.description, "only spaces": Carries(description="   ")},
+        code="api/internal/core/services/expense/service.go::invalidExpenseFields",
+    )
     group: FindGroupResult = From(FindGroup)
     payer: Literal["in the group", "not in the group"] = Condition(
         {"in the group": Members, "not in the group": Members},
@@ -67,6 +71,8 @@ class RecordExpense(Action):
     source = CREATE
 
     def result(self) -> RecordExpenseResult | tuple[ExpenseKept, Writes]:
+        if self.wording == "only spaces":
+            return NoDescription()
         match self.group:
             case NoSuchGroup() | StoreFailed():
                 return self.group

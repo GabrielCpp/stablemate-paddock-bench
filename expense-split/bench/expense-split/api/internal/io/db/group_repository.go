@@ -14,3 +14,9 @@ const groupsCollection = "groups"
 func NewGroupRepository(client *firestore.Client) *Repository[domain.Group, GroupEntity] {
 	return NewRepository[domain.Group, GroupEntity](client, groupsCollection, GroupToDomain, GroupToEntity)
 }
+
+func inGroup(groupID string) func(*firestore.CollectionRef) firestore.Query {
+	return func(col *firestore.CollectionRef) firestore.Query {
+		return col.Where("group_id", "==", groupID)
+	}
+}

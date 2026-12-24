@@ -1,0 +1,6 @@
+/skills/
+/prompts/
+/workflows/
+/local.compose.yaml
+/agents-context.json
+/agents-context.*.json

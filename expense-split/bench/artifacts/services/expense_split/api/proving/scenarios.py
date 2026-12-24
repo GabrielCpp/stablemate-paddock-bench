@@ -3,6 +3,7 @@ from services.expense_split.api.expenses import CreateExpense
 from services.expense_split.api.groups import CreateGroup, GetGroup
 from services.expense_split.api.members import AddMember, ListMembers
 from services.expense_split.api.proving.fixtures import new_group, new_member
+from services.expense_split.api.settlement import GetSettlement
 from services.expense_split.api.shared.problems import NotFound
 from services.expense_split.shared.actors import friend
 
@@ -31,6 +32,80 @@ class ExpenseSplitU1(Journey):
         assert sorted(each.name for each in listed.items) == ["Ana", "Ben", "Chloe"]
         yield step("Result: the group has its three friends, and each of them has a number.")
         assert {each.id for each in listed.items} == {ana.id, ben.id, chloe.id}
+
+
+class ExpenseSplitU3(Journey):
+    """Find out who owes what"""
+
+    manual = "systems/expense-split/manuals/expense-split.md#U3"
+    starts_empty = True
+
+    def steps(self):
+        group = yield new_group(name="Lake weekend")
+        ana = yield AddMember.by(friend, groupId=group.id, name="Ana")
+        ben = yield AddMember.by(friend, groupId=group.id, name="Ben")
+        chloe = yield AddMember.by(friend, groupId=group.id, name="Chloe")
+        yield CreateExpense.by(friend, groupId=group.id, payerId=ana.id, amountCents=9000, description="Dinner")
+        yield step("Send `GET /groups/{groupId}/settlement`. Ana is owed 6000 cents, Ben owes 3000 and Chloe owes 3000.")
+        owed = yield GetSettlement.by(friend, groupId=group.id)
+        assert {each.memberId: each.amountCents for each in owed.items} == {ana.id: 6000, ben.id: -3000, chloe.id: -3000}
+        yield step("Ben records the car, 6000 cents.")
+        car = yield CreateExpense.by(friend, groupId=group.id, payerId=ben.id, amountCents=6000, description="Car")
+        assert (car.payerId, car.amountCents) == (ben.id, 6000)
+        yield step("Send `GET /groups/{groupId}/settlement` again. Ana is owed 4000 cents, Ben is owed 1000 and Chloe owes 5000.")
+        again = yield GetSettlement.by(friend, groupId=group.id)
+        assert {each.memberId: each.amountCents for each in again.items} == {ana.id: 4000, ben.id: 1000, chloe.id: -5000}
+        yield step("Result: each friend reads their own balance, and what is owed adds up to what is due.")
+        assert len(again.items) == 3
+        assert sum(each.amountCents for each in again.items) == 0
+
+
+class ExpenseSplitU6(Journey):
+    """Record a bill paid by an outsider"""
+
+    manual = "systems/expense-split/manuals/expense-split.md#U6"
+    starts_empty = True
+
+    def steps(self):
+        group = yield new_group(name="Lake weekend")
+        ana = yield AddMember.by(friend, groupId=group.id, name="Ana")
+        yield AddMember.by(friend, groupId=group.id, name="Ben")
+        yield CreateExpense.by(friend, groupId=group.id, payerId=ana.id, amountCents=9000, description="Dinner")
+        elsewhere = yield new_member(name="Ana")
+        before = yield GetSettlement.by(friend, groupId=group.id)
+        yield step("Send a bill to `Lake weekend` with the number Ana has in the other group. The product answers \"payer not found\".")
+        refused = yield CreateExpense.by(
+            friend, groupId=group.id, payerId=elsewhere.id, amountCents=6000, description="Car", expect=NotFound)
+        assert refused.detail == "payer not found"
+        yield step("Send `GET /groups/{groupId}/settlement`. The balances are as they were before.")
+        after = yield GetSettlement.by(friend, groupId=group.id)
+        assert sorted((each.memberId, each.amountCents) for each in after.items) == sorted(
+            (each.memberId, each.amountCents) for each in before.items)
+        yield step("Result: a bill counts only when a friend of this group paid it.")
+        assert sorted(each.amountCents for each in after.items) == [-4500, 4500]
+
+
+class ExpenseSplitU7(Journey):
+    """Join a group that already has bills"""
+
+    manual = "systems/expense-split/manuals/expense-split.md#U7"
+    starts_empty = True
+
+    def steps(self):
+        group = yield new_group(name="Lake weekend")
+        ana = yield AddMember.by(friend, groupId=group.id, name="Ana")
+        ben = yield AddMember.by(friend, groupId=group.id, name="Ben")
+        chloe = yield AddMember.by(friend, groupId=group.id, name="Chloe")
+        yield CreateExpense.by(friend, groupId=group.id, payerId=ana.id, amountCents=9000, description="Dinner")
+        yield step("Dan joins the group.")
+        dan = yield AddMember.by(friend, groupId=group.id, name="Dan")
+        assert dan.name == "Dan"
+        yield step("Send `GET /groups/{groupId}/settlement`. Ana is owed 6750 cents, and Ben, Chloe and Dan owe 2250 each.")
+        owed = yield GetSettlement.by(friend, groupId=group.id)
+        assert {each.memberId: each.amountCents for each in owed.items} == {
+            ana.id: 6750, ben.id: -2250, chloe.id: -2250, dan.id: -2250}
+        yield step("Result: Dan shares the dinner that was paid before they came.")
+        assert [each.amountCents for each in owed.items if each.memberId == dan.id] == [-2250]
 
 
 class ExpenseSplitU8(Journey):

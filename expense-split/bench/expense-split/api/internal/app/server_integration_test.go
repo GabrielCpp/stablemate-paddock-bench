@@ -40,6 +40,53 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	return ts
 }
 
+func createResource(t *testing.T, url string, request, created any) {
+	t.Helper()
+	body, err := json.Marshal(request)
+	require.NoError(t, err)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, bytes.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(created))
+}
+
+func getBody(t *testing.T, url string, wantStatus int) []byte {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, wantStatus, resp.StatusCode)
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	return body
+}
+
+func seedGroup(t *testing.T, ts *httptest.Server, name string) string {
+	t.Helper()
+	var g api.Group
+	createResource(t, ts.URL+"/groups", api.CreateGroupRequest{Name: name}, &g)
+	return g.Id
+}
+
+func seedMember(t *testing.T, ts *httptest.Server, groupID, name string) string {
+	t.Helper()
+	var m api.Member
+	createResource(t, ts.URL+"/groups/"+groupID+"/members", api.AddMemberRequest{Name: name}, &m)
+	return m.Id
+}
+
+func seedExpense(t *testing.T, ts *httptest.Server, groupID, payerID string, amountCents int64) {
+	t.Helper()
+	var e api.Expense
+	createResource(t, ts.URL+"/groups/"+groupID+"/expenses", api.CreateExpenseRequest{PayerId: payerID, AmountCents: amountCents, Description: "Sushi dinner"}, &e)
+}
+
 func TestIntegration_GroupEndpoints_ShouldHandleCreateAndFetchScenarios(t *testing.T) {
 	ts := setupTestServer(t)
 
@@ -149,20 +196,6 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		return testData{memberName: "Alice"}
 	}
 
-	createGroup := func(t *testing.T) string {
-		t.Helper()
-		body, err := json.Marshal(api.CreateGroupRequest{Name: "Trip to Japan"})
-		require.NoError(t, err)
-		resp, err := http.Post(ts.URL+"/groups", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-		require.NoError(t, err)
-		defer func() { _ = resp.Body.Close() }()
-		require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-		var g api.Group
-		require.NoError(t, json.NewDecoder(resp.Body).Decode(&g))
-		return g.Id
-	}
-
 	addMember := func(t *testing.T, groupID, name string) *http.Response {
 		t.Helper()
 		body, err := json.Marshal(api.AddMemberRequest{Name: name})
@@ -183,14 +216,14 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 		t.Helper()
 		groupID := data.groupID
 		if groupID == "" {
-			groupID = createGroup(t)
+			groupID = seedGroup(t, ts, "Trip to Japan")
 		}
 		return addMember(t, groupID, data.memberName)
 	}
 
 	t.Run("ShouldReturnCreatedMember_WhenNameIsValid", func(t *testing.T) {
 		data := buildData()
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
@@ -205,7 +238,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	})
 
 	t.Run("ShouldReturnBothMembers_WhenAddedAcrossSeparateRequests", func(t *testing.T) {
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 
 		resp1 := addMember(t, groupID, "Alice")
 		defer func() { _ = resp1.Body.Close() }()
@@ -227,7 +260,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	})
 
 	t.Run("ShouldConsistentlyReturnTwoDistinctEntries_WhenSameNameAddedTwice", func(t *testing.T) {
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 
 		resp1 := addMember(t, groupID, "Alice")
 		defer func() { _ = resp1.Body.Close() }()
@@ -256,7 +289,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	t.Run("ShouldReturn400_WhenNameIsEmpty", func(t *testing.T) {
 		data := buildData()
 		data.memberName = ""
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
@@ -274,7 +307,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	t.Run("ShouldReturn400_WhenNameIsWhitespaceOnly", func(t *testing.T) {
 		data := buildData()
 		data.memberName = "   "
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 		data.groupID = groupID
 
 		resp := callFunction(t, data)
@@ -305,7 +338,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	})
 
 	t.Run("ShouldReturnEmptyArray_WhenGroupHasNoMembers", func(t *testing.T) {
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 
 		resp := listMembers(t, groupID)
 		defer func() { _ = resp.Body.Close() }()
@@ -321,7 +354,7 @@ func TestIntegration_MemberEndpoints_ShouldHandleAddAndListScenarios(t *testing.
 	})
 
 	t.Run("ShouldReturnEveryAddedMember_WhenSeveralMembersAdded", func(t *testing.T) {
-		groupID := createGroup(t)
+		groupID := seedGroup(t, ts, "Trip to Japan")
 
 		for _, name := range []string{"Alice", "Bob", "Carol"} {
 			resp := addMember(t, groupID, name)
@@ -374,30 +407,12 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 
 		groupID := data.groupID
 		if groupID == "" {
-			body, err := json.Marshal(api.CreateGroupRequest{Name: data.groupName})
-			require.NoError(t, err)
-			resp, err := http.Post(ts.URL+"/groups", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-			require.NoError(t, err)
-			defer func() { _ = resp.Body.Close() }()
-			require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-			var g api.Group
-			require.NoError(t, json.NewDecoder(resp.Body).Decode(&g))
-			groupID = g.Id
+			groupID = seedGroup(t, ts, data.groupName)
 		}
 
 		payerID := data.payerID
 		if payerID == "" {
-			body, err := json.Marshal(api.AddMemberRequest{Name: data.memberName})
-			require.NoError(t, err)
-			resp, err := http.Post(ts.URL+"/groups/"+groupID+"/members", "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
-			require.NoError(t, err)
-			defer func() { _ = resp.Body.Close() }()
-			require.Equal(t, http.StatusCreated, resp.StatusCode)
-
-			var m api.Member
-			require.NoError(t, json.NewDecoder(resp.Body).Decode(&m))
-			payerID = m.Id
+			payerID = seedMember(t, ts, groupID, data.memberName)
 		}
 
 		body, err := json.Marshal(api.CreateExpenseRequest{

@@ -10,14 +10,15 @@ import (
 // Server implements the generated api.ServerInterface by delegating to feature controllers.
 type Server struct {
 	api.Unimplemented
-	groups   *controllers.GroupsController
-	members  *controllers.MembersController
-	expenses *controllers.ExpensesController
+	groups     *controllers.GroupsController
+	members    *controllers.MembersController
+	expenses   *controllers.ExpensesController
+	settlement *controllers.SettlementController
 }
 
 // NewServer builds the composite Server from its feature controllers.
-func NewServer(groups *controllers.GroupsController, members *controllers.MembersController, expenses *controllers.ExpensesController) *Server {
-	return &Server{groups: groups, members: members, expenses: expenses}
+func NewServer(groups *controllers.GroupsController, members *controllers.MembersController, expenses *controllers.ExpensesController, settlement *controllers.SettlementController) *Server {
+	return &Server{groups: groups, members: members, expenses: expenses, settlement: settlement}
 }
 
 // CreateGroup delegates to the groups controller.
@@ -43,6 +44,10 @@ func (s *Server) ListMembers(w http.ResponseWriter, r *http.Request, groupId str
 // CreateExpense delegates to the expenses controller.
 func (s *Server) CreateExpense(w http.ResponseWriter, r *http.Request, groupId string) {
 	s.expenses.CreateExpense(w, r, groupId)
+}
+
+func (s *Server) GetSettlement(w http.ResponseWriter, r *http.Request, groupId string) {
+	s.settlement.GetSettlement(w, r, groupId)
 }
 
 var _ api.ServerInterface = (*Server)(nil)

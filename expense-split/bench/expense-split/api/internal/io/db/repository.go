@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"cloud.google.com/go/firestore"
+	"github.com/google/uuid"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -41,6 +42,9 @@ func NewRepository[T any, E any](client *firestore.Client, collection string, to
 
 // Get fetches a document by ID. Returns ErrNotFound if the document does not exist.
 func (r *Repository[T, E]) Get(ctx context.Context, id string) (*T, error) {
+	if uuid.Validate(id) != nil {
+		return nil, ErrNotFound
+	}
 	snap, err := r.client.Collection(r.collection).Doc(id).Get(ctx)
 	if err != nil {
 		if status.Code(err) == codes.NotFound {

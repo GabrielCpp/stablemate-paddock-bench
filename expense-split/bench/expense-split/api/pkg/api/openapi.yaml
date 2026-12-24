@@ -143,6 +143,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /groups/{groupId}/settlement:
+    get:
+      operationId: GetSettlement
+      summary: Tell what each member of a group is owed or owes
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One balance for each member of the group, in the order they joined
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Balance"
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     Group:
@@ -220,6 +245,20 @@ components:
         updatedAt:
           type: string
           format: date-time
+    Balance:
+      type: object
+      required:
+        - memberId
+        - amountCents
+      properties:
+        memberId:
+          type: string
+        amountCents:
+          type: integer
+          description: Whole cents. Positive is owed to the member, negative is owed by them.
+          x-go-type: "*big.Int"
+          x-go-type-import:
+            path: math/big
     CreateExpenseRequest:
       type: object
       required:

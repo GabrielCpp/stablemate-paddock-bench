@@ -5,11 +5,20 @@ package api
 
 import (
 	"time"
+
+	"math/big"
 )
 
 // AddMemberRequest defines model for AddMemberRequest.
 type AddMemberRequest struct {
 	Name string `json:"name"`
+}
+
+// Balance defines model for Balance.
+type Balance struct {
+	// AmountCents Whole cents. Positive is owed to the member, negative is owed by them.
+	AmountCents *big.Int `json:"amountCents"`
+	MemberId    string   `json:"memberId"`
 }
 
 // CreateExpenseRequest defines model for CreateExpenseRequest.

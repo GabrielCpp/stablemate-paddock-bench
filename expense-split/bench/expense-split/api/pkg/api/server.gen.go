@@ -25,6 +25,9 @@ type ServerInterface interface {
 	// Add a member to a group
 	// (POST /groups/{groupId}/members)
 	AddMember(w http.ResponseWriter, r *http.Request, groupId string)
+	// Tell what each member of a group is owed or owes
+	// (GET /groups/{groupId}/settlement)
+	GetSettlement(w http.ResponseWriter, r *http.Request, groupId string)
 	// Fetch a group by ID
 	// (GET /groups/{id})
 	GetGroup(w http.ResponseWriter, r *http.Request, id string)
@@ -55,6 +58,12 @@ func (_ Unimplemented) ListMembers(w http.ResponseWriter, r *http.Request, group
 // Add a member to a group
 // (POST /groups/{groupId}/members)
 func (_ Unimplemented) AddMember(w http.ResponseWriter, r *http.Request, groupId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Tell what each member of a group is owed or owes
+// (GET /groups/{groupId}/settlement)
+func (_ Unimplemented) GetSettlement(w http.ResponseWriter, r *http.Request, groupId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -153,6 +162,31 @@ func (siw *ServerInterfaceWrapper) AddMember(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AddMember(w, r, groupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSettlement operation middleware
+func (siw *ServerInterfaceWrapper) GetSettlement(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "groupId" -------------
+	var groupId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "groupId", chi.URLParam(r, "groupId"), &groupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "groupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSettlement(w, r, groupId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -311,6 +345,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/groups/{groupId}/members", wrapper.AddMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/groups/{groupId}/settlement", wrapper.GetSettlement)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/groups/{id}", wrapper.GetGroup)

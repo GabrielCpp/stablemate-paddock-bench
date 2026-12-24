@@ -18,8 +18,13 @@ packages:
       Repository: {}
       GroupRepository: {}
       MembershipChecker: {}
+  example.com/expense-split/api/internal/core/services/settlement:
+    interfaces:
+      ExpenseRepository: {}
+      MemberLister: {}
   example.com/expense-split/api/internal/app/controllers:
     interfaces:
       GroupsService: {}
       MembersService: {}
       ExpensesService: {}
+      SettlementService: {}

@@ -4,7 +4,7 @@ api_entry = Entry("api", "http", address="api")
 
 service = Service(
     "api",
-    about="Records who paid for what in a group of people who share costs.",
+    about="Records who paid for what in a group of people who share costs, and tells who owes what.",
     app="api",
     entries=(api_entry,),
     format=1,

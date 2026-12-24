@@ -7,7 +7,7 @@ generate:
 		-generate chi-server -package api -o pkg/api/server.gen.go pkg/api/openapi.yaml
 
 generate-mocks:
-	timeout 120 go run github.com/vektra/mockery/v3@v3.7.0
+	GOTOOLCHAIN=go1.25.0 timeout 120 go run github.com/vektra/mockery/v3@v3.7.0
 
 test:
 	go test -timeout=30s ./...
