@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"math"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -472,5 +474,172 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		resp := callFunction(t, data)
 		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+}
+
+func TestIntegration_SettlementEndpoint_ShouldHandleSettleScenarios(t *testing.T) {
+	ts := setupTestServer(t)
+
+	// call sends one request and decodes the answer into out.
+	call := func(t *testing.T, method, path string, in any, wantStatus int, out any) {
+		t.Helper()
+		body, err := json.Marshal(in)
+		require.NoError(t, err)
+		req, err := http.NewRequestWithContext(t.Context(), method, ts.URL+path, bytes.NewReader(body))
+		require.NoError(t, err)
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, wantStatus, resp.StatusCode)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(out))
+	}
+
+	seedGroup := func(t *testing.T, names ...string) (string, []string) {
+		t.Helper()
+		var g api.Group
+		call(t, http.MethodPost, "/groups", api.CreateGroupRequest{Name: "Lake weekend"}, http.StatusCreated, &g)
+		ids := make([]string, 0, len(names))
+		for _, name := range names {
+			var m api.Member
+			call(t, http.MethodPost, "/groups/"+g.Id+"/members", api.AddMemberRequest{Name: name}, http.StatusCreated, &m)
+			ids = append(ids, m.Id)
+		}
+		return g.Id, ids
+	}
+
+	spend := func(t *testing.T, groupID, payerID string, amountCents int64) {
+		t.Helper()
+		var e api.Expense
+		call(t, http.MethodPost, "/groups/"+groupID+"/expenses",
+			api.CreateExpenseRequest{PayerId: payerID, AmountCents: amountCents, Description: "Dinner"}, http.StatusCreated, &e)
+	}
+
+	settle := func(t *testing.T, groupID string) []api.Balance {
+		t.Helper()
+		var balances []api.Balance
+		call(t, http.MethodGet, "/groups/"+groupID+"/settlement", nil, http.StatusOK, &balances)
+		return balances
+	}
+
+	t.Run("ShouldAnswerInTheOrderTheyJoined_WhenOneMemberPaidAnUnevenAmount", func(t *testing.T) {
+		groupID, ids := seedGroup(t, "Ana", "Ben", "Chloe")
+		otherGroupID, otherIDs := seedGroup(t, "Dan")
+		spend(t, groupID, ids[1], 100)
+		spend(t, otherGroupID, otherIDs[0], 7000)
+
+		require.Equal(t, []api.Balance{
+			{GroupId: groupID, MemberId: ids[0], AmountCents: big.NewInt(-33)},
+			{GroupId: groupID, MemberId: ids[1], AmountCents: big.NewInt(66)},
+			{GroupId: groupID, MemberId: ids[2], AmountCents: big.NewInt(-33)},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldChargeTheSecondLeftoverCentToTheFirstOtherListed_WhenTwoAreLeft", func(t *testing.T) {
+		groupID, ids := seedGroup(t, "Ana", "Ben", "Chloe")
+		spend(t, groupID, ids[1], 200)
+
+		var listed []api.Member
+		call(t, http.MethodGet, "/groups/"+groupID+"/members", nil, http.StatusOK, &listed)
+		want := map[string]int64{ids[0]: -66, ids[1]: 133, ids[2]: -66}
+		for _, m := range listed {
+			if m.Id != ids[1] {
+				want[m.Id] = -67
+				break
+			}
+		}
+
+		got := map[string]int64{}
+		for _, b := range settle(t, groupID) {
+			got[b.MemberId] = b.AmountCents.Int64()
+		}
+		require.Equal(t, want, got)
+	})
+
+	// Every one of these names no group. The store itself refuses all but the first two as ids.
+	for name, id := range map[string]string{
+		"ShouldReturn404_WhenGroupDoesNotExist":        "does-not-exist",
+		"ShouldReturn404_WhenGroupIDIsBlank":           "%20",
+		"ShouldReturn404_WhenGroupIDHoldsASlash":       "a%2Fb",
+		"ShouldReturn404_WhenGroupIDIsReserved":        "__x__",
+		"ShouldReturn404_WhenGroupIDIsNotReadableText": "%FF",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var problem api.Error
+			call(t, http.MethodGet, "/groups/"+id+"/settlement", nil, http.StatusNotFound, &problem)
+			require.Equal(t, "group not found", *problem.Detail)
+		})
+	}
+}
+
+// A few expenses of the largest amount the service takes come to more than one int64 holds.
+func TestIntegration_SettlementTotals_ShouldStayExact_WhenExpensesPassTheLargestAmount(t *testing.T) {
+	ts := setupTestServer(t)
+
+	// post sends one request, decodes a 201 answer into out and returns the status.
+	post := func(t *testing.T, path string, in, out any) int {
+		t.Helper()
+		body, err := json.Marshal(in)
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+path, "application/json", bytes.NewReader(body)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		if resp.StatusCode == http.StatusCreated {
+			require.NoError(t, json.NewDecoder(resp.Body).Decode(out))
+		}
+		return resp.StatusCode
+	}
+
+	// settle seeds a group in which the first member records times expenses of the largest amount,
+	// and returns what the payer reads and what all the amounts add up to.
+	settle := func(t *testing.T, times int, names ...string) (payer, total *big.Int) {
+		t.Helper()
+		var group api.Group
+		require.Equal(t, http.StatusCreated, post(t, "/groups", api.CreateGroupRequest{Name: "Lake weekend"}, &group))
+		ids := make([]string, 0, len(names))
+		for _, name := range names {
+			var m api.Member
+			require.Equal(t, http.StatusCreated, post(t, "/groups/"+group.Id+"/members", api.AddMemberRequest{Name: name}, &m))
+			ids = append(ids, m.Id)
+		}
+		for range times {
+			var e api.Expense
+			status := post(t, "/groups/"+group.Id+"/expenses",
+				api.CreateExpenseRequest{PayerId: ids[0], AmountCents: math.MaxInt64, Description: "Castle"}, &e)
+			// Refusing an expense that a settlement cannot hold also keeps the amounts right.
+			require.Contains(t, []int{http.StatusCreated, http.StatusBadRequest, http.StatusConflict, http.StatusUnprocessableEntity}, status)
+		}
+
+		resp, err := http.Get(ts.URL + "/groups/" + group.Id + "/settlement") //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		// Read the amounts as written, so that a sum wider than an int64 is added exactly.
+		var balances []struct {
+			MemberID    string      `json:"memberId"`
+			AmountCents json.Number `json:"amountCents"`
+		}
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&balances))
+		require.Len(t, balances, len(names))
+
+		payer, total = new(big.Int), new(big.Int)
+		for _, b := range balances {
+			amount, ok := new(big.Int).SetString(b.AmountCents.String(), 10)
+			require.True(t, ok, "amount %q is no whole number", b.AmountCents)
+			total.Add(total, amount)
+			if b.MemberID == ids[0] {
+				payer = amount
+			}
+		}
+		return payer, total
+	}
+
+	t.Run("ShouldAddUpToZero_WhenOneOfThreePaidThreeTimes", func(t *testing.T) {
+		_, total := settle(t, 3, "Ana", "Ben", "Chloe")
+		require.Equal(t, "0", total.String(), "the amounts of a group must add up to zero")
+	})
+
+	t.Run("ShouldReadThePayerAsOwed_WhenOneOfTwoPaidFourTimes", func(t *testing.T) {
+		payer, _ := settle(t, 4, "Ana", "Ben")
+		require.GreaterOrEqual(t, payer.Sign(), 0, "the one who paid everything reads %s", payer)
 	})
 }

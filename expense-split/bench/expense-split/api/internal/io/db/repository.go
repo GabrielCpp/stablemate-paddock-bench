@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"errors"
+	"unicode/utf8"
 
 	"cloud.google.com/go/firestore"
 	"google.golang.org/api/iterator"
@@ -39,11 +40,16 @@ func NewRepository[T any, E any](client *firestore.Client, collection string, to
 	}
 }
 
-// Get fetches a document by ID. Returns ErrNotFound if the document does not exist.
+// Get fetches a document by ID. Returns ErrNotFound if the document does not exist, which holds
+// for every ID that Firestore refuses as malformed.
 func (r *Repository[T, E]) Get(ctx context.Context, id string) (*T, error) {
+	if !utf8.ValidString(id) {
+		return nil, ErrNotFound
+	}
+
 	snap, err := r.client.Collection(r.collection).Doc(id).Get(ctx)
 	if err != nil {
-		if status.Code(err) == codes.NotFound {
+		if code := status.Code(err); code == codes.NotFound || code == codes.InvalidArgument {
 			return nil, ErrNotFound
 		}
 		return nil, err
@@ -105,4 +111,11 @@ func (r *Repository[T, E]) List(ctx context.Context, queryFn func(*firestore.Col
 	}
 
 	return results, nil
+}
+
+// inGroup selects the documents of a collection that belong to groupID.
+func inGroup(groupID string) func(*firestore.CollectionRef) firestore.Query {
+	return func(col *firestore.CollectionRef) firestore.Query {
+		return col.Where("group_id", "==", groupID)
+	}
 }

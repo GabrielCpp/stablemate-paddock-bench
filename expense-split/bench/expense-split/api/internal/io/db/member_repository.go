@@ -27,7 +27,5 @@ func NewMemberRepository(client *firestore.Client) *MemberRepository {
 
 // ListByGroup returns every member belonging to groupID.
 func (r *MemberRepository) ListByGroup(ctx context.Context, groupID string) ([]domain.Member, error) {
-	return r.List(ctx, func(col *firestore.CollectionRef) firestore.Query {
-		return col.Where("group_id", "==", groupID)
-	})
+	return r.List(ctx, inGroup(groupID))
 }

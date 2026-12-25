@@ -5,11 +5,21 @@ package api
 
 import (
 	"time"
+
+	"math/big"
 )
 
 // AddMemberRequest defines model for AddMemberRequest.
 type AddMemberRequest struct {
 	Name string `json:"name"`
+}
+
+// Balance defines model for Balance.
+type Balance struct {
+	// AmountCents Positive when the group owes the member, negative when the member owes the group. It has no largest value, because a group can record any number of expenses.
+	AmountCents *big.Int `json:"amountCents"`
+	GroupId     string   `json:"groupId"`
+	MemberId    string   `json:"memberId"`
 }
 
 // CreateExpenseRequest defines model for CreateExpenseRequest.

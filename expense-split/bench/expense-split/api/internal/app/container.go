@@ -12,6 +12,7 @@ import (
 	"example.com/expense-split/api/internal/core/services/expense"
 	"example.com/expense-split/api/internal/core/services/group"
 	"example.com/expense-split/api/internal/core/services/member"
+	"example.com/expense-split/api/internal/core/services/settlement"
 	"example.com/expense-split/api/internal/io/db"
 )
 
@@ -22,9 +23,10 @@ type Container struct {
 	Logger    *zap.Logger
 	Firestore *firestore.Client
 
-	GroupsController   *controllers.GroupsController
-	MembersController  *controllers.MembersController
-	ExpensesController *controllers.ExpensesController
+	GroupsController      *controllers.GroupsController
+	MembersController     *controllers.MembersController
+	ExpensesController    *controllers.ExpensesController
+	SettlementsController *controllers.SettlementsController
 
 	Server *Server
 }
@@ -63,16 +65,21 @@ func NewContainer(ctx context.Context, settings *Settings) (*Container, error) {
 	expenseService := expense.NewService(expenseRepo, groupRepo, memberService, logger)
 	expensesController := controllers.NewExpensesController(expenseService)
 
-	server := NewServer(groupsController, membersController, expensesController)
+	// Settlement feature
+	settlementService := settlement.NewService(groupRepo, memberRepo, expenseRepo, logger)
+	settlementsController := controllers.NewSettlementsController(settlementService)
+
+	server := NewServer(groupsController, membersController, expensesController, settlementsController)
 
 	return &Container{
-		Settings:           settings,
-		Logger:             logger,
-		Firestore:          fsClient,
-		GroupsController:   groupsController,
-		MembersController:  membersController,
-		ExpensesController: expensesController,
-		Server:             server,
+		Settings:              settings,
+		Logger:                logger,
+		Firestore:             fsClient,
+		GroupsController:      groupsController,
+		MembersController:     membersController,
+		ExpensesController:    expensesController,
+		SettlementsController: settlementsController,
+		Server:                server,
 	}, nil
 }
 
