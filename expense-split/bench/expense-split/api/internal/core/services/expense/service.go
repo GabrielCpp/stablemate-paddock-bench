@@ -4,6 +4,7 @@ package expense
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -14,9 +15,13 @@ import (
 	"example.com/expense-split/api/internal/io/db"
 )
 
+// MaxAmountCents is the most one expense may be. It is far above any real bill, and low enough
+// that a group needs millions of such expenses before its settlement no longer fits an int64.
+const MaxAmountCents int64 = 1_000_000_000_000
+
 // Domain-level sentinel errors. Controllers map these to HTTP errors.
 var (
-	// ErrValidation indicates the caller supplied invalid input (e.g. a non-positive amount or
+	// ErrValidation indicates the caller supplied invalid input (e.g. an amount out of range or
 	// an empty description). Create returns a *ValidationError wrapping this sentinel so callers
 	// can both errors.Is against it and errors.As to recover which field(s) failed.
 	ErrValidation = errors.New("expense: validation failed")
@@ -117,8 +122,8 @@ func (s *Service) Create(ctx context.Context, groupID, payerID string, amountCen
 // valid.
 func invalidExpenseFields(amountCents int64, payerID, trimmedDescription string) map[string]string {
 	fields := map[string]string{}
-	if amountCents <= 0 {
-		fields["amountCents"] = "must be a positive integer"
+	if amountCents < 1 || amountCents > MaxAmountCents {
+		fields["amountCents"] = fmt.Sprintf("must be between 1 and %d", MaxAmountCents)
 	}
 	if strings.TrimSpace(payerID) == "" {
 		fields["payerId"] = "must not be empty"

@@ -56,7 +56,7 @@ func Test_ExpensesController_ShouldHandleCreateExpenseScenarios(t *testing.T) {
 	t.Run("CreateExpense_ShouldReturn400_WhenAmountIsInvalid", func(t *testing.T) {
 		svc := mocks.NewMockExpensesService(t)
 		svc.EXPECT().Create(mock.Anything, "group-1", "member-1", int64(0), "Dinner").
-			Return(nil, &expense.ValidationError{Fields: map[string]string{"amountCents": "must be a positive integer"}}).Once()
+			Return(nil, &expense.ValidationError{Fields: map[string]string{"amountCents": "must be between 1 and 1000000000000"}}).Once()
 		c := controllers.NewExpensesController(svc)
 
 		body, err := json.Marshal(api.CreateExpenseRequest{PayerId: "member-1", AmountCents: 0, Description: "Dinner"})
@@ -73,7 +73,7 @@ func Test_ExpensesController_ShouldHandleCreateExpenseScenarios(t *testing.T) {
 	t.Run("CreateExpense_ShouldNameOnlyTheInvalidFields_WhenAmountIsInvalidButOthersAreValid", func(t *testing.T) {
 		svc := mocks.NewMockExpensesService(t)
 		svc.EXPECT().Create(mock.Anything, "group-1", "member-1", int64(0), "Dinner").
-			Return(nil, &expense.ValidationError{Fields: map[string]string{"amountCents": "must be a positive integer"}}).Once()
+			Return(nil, &expense.ValidationError{Fields: map[string]string{"amountCents": "must be between 1 and 1000000000000"}}).Once()
 		c := controllers.NewExpensesController(svc)
 
 		body, err := json.Marshal(api.CreateExpenseRequest{PayerId: "member-1", AmountCents: 0, Description: "Dinner"})

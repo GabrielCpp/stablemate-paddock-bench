@@ -474,3 +474,170 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 }
+
+func TestIntegration_Settlement_ShouldSayWhoIsOwedAndWhoOwes(t *testing.T) {
+	ts := setupTestServer(t)
+
+	post := func(t *testing.T, path string, body, into any) {
+		t.Helper()
+		raw, err := json.Marshal(body)
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+path, "application/json", bytes.NewReader(raw)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, http.StatusCreated, resp.StatusCode)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(into))
+	}
+
+	// get returns the raw body, because decoding would hide a null where a list belongs.
+	get := func(t *testing.T, path string, wantStatus int) (string, http.Header) {
+		t.Helper()
+		resp, err := http.Get(ts.URL + path) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, wantStatus, resp.StatusCode)
+		raw, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return string(raw), resp.Header
+	}
+
+	join := func(t *testing.T, groupID, name string) string {
+		t.Helper()
+		var m api.Member
+		post(t, "/groups/"+groupID+"/members", api.AddMemberRequest{Name: name}, &m)
+		return m.Id
+	}
+
+	// newGroup returns the id of a new group and the ids of its members in the order they joined.
+	newGroup := func(t *testing.T, names ...string) (string, []string) {
+		t.Helper()
+		var g api.Group
+		post(t, "/groups", api.CreateGroupRequest{Name: "Lake weekend"}, &g)
+		ids := make([]string, 0, len(names))
+		for _, name := range names {
+			ids = append(ids, join(t, g.Id, name))
+		}
+		return g.Id, ids
+	}
+
+	pay := func(t *testing.T, groupID, payerID string, amountCents int64) {
+		t.Helper()
+		var e api.Expense
+		post(t, "/groups/"+groupID+"/expenses",
+			api.CreateExpenseRequest{PayerId: payerID, AmountCents: amountCents, Description: "Dinner"}, &e)
+	}
+
+	settle := func(t *testing.T, groupID string) []api.Balance {
+		t.Helper()
+		raw, _ := get(t, "/groups/"+groupID+"/settlement", http.StatusOK)
+		var balances []api.Balance
+		require.NoError(t, json.Unmarshal([]byte(raw), &balances))
+		return balances
+	}
+
+	t.Run("ShouldReturnSignedBalances_WhenAmountDividesEvenly", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[0], 9000)
+
+		require.Equal(t, []api.Balance{
+			{MemberId: ids[0], AmountCents: 6000},
+			{MemberId: ids[1], AmountCents: -3000},
+			{MemberId: ids[2], AmountCents: -3000},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldChargeThePayerTheLeftoverCent_WhenOneIsLeft", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[1], 100)
+
+		require.Equal(t, []api.Balance{
+			{MemberId: ids[0], AmountCents: -33},
+			{MemberId: ids[1], AmountCents: 66},
+			{MemberId: ids[2], AmountCents: -33},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldChargeThePayerThenTheTopOfTheList_WhenTwoCentsAreLeft", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[1], 200)
+
+		require.Equal(t, []api.Balance{
+			{MemberId: ids[0], AmountCents: -67},
+			{MemberId: ids[1], AmountCents: 133},
+			{MemberId: ids[2], AmountCents: -66},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldSplitEarlierExpensesAgain_WhenSomebodyJoinsLate", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben", "Chloe")
+		pay(t, groupID, ids[0], 9000)
+		dan := join(t, groupID, "Dan")
+
+		require.Equal(t, []api.Balance{
+			{MemberId: ids[0], AmountCents: 6750},
+			{MemberId: ids[1], AmountCents: -2250},
+			{MemberId: ids[2], AmountCents: -2250},
+			{MemberId: dan, AmountCents: -2250},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldSettleTheHighestAmountAndRefuseMore", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben")
+		pay(t, groupID, ids[0], 1_000_000_000_000)
+
+		raw, err := json.Marshal(api.CreateExpenseRequest{PayerId: ids[0], AmountCents: 1_000_000_000_001, Description: "Dinner"})
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+"/groups/"+groupID+"/expenses", "application/json", bytes.NewReader(raw)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+		require.Equal(t, []api.Balance{
+			{MemberId: ids[0], AmountCents: 500_000_000_000},
+			{MemberId: ids[1], AmountCents: -500_000_000_000},
+		}, settle(t, groupID))
+	})
+
+	t.Run("ShouldReturnZeros_WhenOnlyAnotherGroupHasExpenses", func(t *testing.T) {
+		groupID, ids := newGroup(t, "Ana", "Ben")
+		otherID, otherIDs := newGroup(t, "Cleo", "Dan")
+		pay(t, otherID, otherIDs[0], 5000)
+
+		require.Equal(t, []api.Balance{{MemberId: ids[0]}, {MemberId: ids[1]}}, settle(t, groupID))
+	})
+
+	t.Run("ShouldReturnEmptyArray_WhenGroupHasNoMember", func(t *testing.T) {
+		groupID, _ := newGroup(t)
+
+		raw, _ := get(t, "/groups/"+groupID+"/settlement", http.StatusOK)
+		require.JSONEq(t, `[]`, raw)
+	})
+
+	t.Run("ShouldFollowTheOrderOfJoining_InTheMemberListAndTheSettlement", func(t *testing.T) {
+		// Eight random ids land in join order by chance once in 40320 runs.
+		groupID, ids := newGroup(t, "A", "B", "C", "D", "E", "F", "G", "H")
+
+		raw, _ := get(t, "/groups/"+groupID+"/members", http.StatusOK)
+		var members []api.Member
+		require.NoError(t, json.Unmarshal([]byte(raw), &members))
+		listed := make([]string, 0, len(members))
+		for _, m := range members {
+			listed = append(listed, m.Id)
+		}
+		require.Equal(t, ids, listed)
+
+		settled := make([]string, 0, len(ids))
+		for _, b := range settle(t, groupID) {
+			settled = append(settled, b.MemberId)
+		}
+		require.Equal(t, ids, settled)
+	})
+
+	t.Run("ShouldReturn404Problem_WhenGroupDoesNotExist", func(t *testing.T) {
+		for _, id := range []string{"does-not-exist", "%20"} {
+			raw, header := get(t, "/groups/"+id+"/settlement", http.StatusNotFound)
+			require.Equal(t, "application/problem+json", header.Get("Content-Type"))
+			require.JSONEq(t, `{"type":"about:blank#not-found","title":"Not Found","status":404,"detail":"group not found"}`, raw)
+		}
+	})
+}

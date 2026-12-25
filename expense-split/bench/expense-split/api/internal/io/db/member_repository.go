@@ -1,7 +1,10 @@
 package db
 
 import (
+	"cmp"
 	"context"
+	"slices"
+	"strings"
 
 	"cloud.google.com/go/firestore"
 
@@ -25,9 +28,24 @@ func NewMemberRepository(client *firestore.Client) *MemberRepository {
 	}
 }
 
-// ListByGroup returns every member belonging to groupID.
+// ListByGroup returns every member belonging to groupID, in the order they joined.
 func (r *MemberRepository) ListByGroup(ctx context.Context, groupID string) ([]domain.Member, error) {
-	return r.List(ctx, func(col *firestore.CollectionRef) firestore.Query {
+	members, err := r.List(ctx, func(col *firestore.CollectionRef) firestore.Query {
 		return col.Where("group_id", "==", groupID)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	sortByJoinOrder(members)
+	return members, nil
+}
+
+// sortByJoinOrder sorts members by creation time, then by id so that members created at the same
+// instant still have one stable order. It runs here because an OrderBy next to the group_id
+// filter would need a composite index.
+func sortByJoinOrder(members []domain.Member) {
+	slices.SortFunc(members, func(a, b domain.Member) int {
+		return cmp.Or(a.CreatedAt.Compare(b.CreatedAt), strings.Compare(a.ID, b.ID))
 	})
 }

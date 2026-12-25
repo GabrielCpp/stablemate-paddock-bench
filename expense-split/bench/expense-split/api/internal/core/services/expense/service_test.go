@@ -57,6 +57,16 @@ func Test_Service_Create_ShouldHandleCreateScenarios(t *testing.T) {
 		require.Nil(t, e)
 	})
 
+	t.Run("ShouldNameTheLimits_WhenAmountIsAboveTheHighest", func(t *testing.T) {
+		svc := expense.NewService(mocks.NewMockRepository(t), mocks.NewMockGroupRepository(t), mocks.NewMockMembershipChecker(t), logger)
+		e, err := svc.Create(t.Context(), "group-1", "member-1", 1_000_000_000_001, "Dinner")
+
+		var validationErr *expense.ValidationError
+		require.ErrorAs(t, err, &validationErr)
+		require.Equal(t, map[string]string{"amountCents": "must be between 1 and 1000000000000"}, validationErr.Fields)
+		require.Nil(t, e)
+	})
+
 	t.Run("ShouldReportOnlyTheInvalidFields_WhenAmountIsInvalidButOthersAreValid", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		groupRepo := mocks.NewMockGroupRepository(t)
