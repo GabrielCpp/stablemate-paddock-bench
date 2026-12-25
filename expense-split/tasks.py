@@ -42,6 +42,14 @@ def pin_config(run: Run) -> None:
     sm.pin_config(run)
 
 
+def install_agents(run: Run) -> None:
+    """Commit the service's agent files, so a worktree of it opens with them and the story's branch does not add them."""
+    sm.install_agents(run)
+    sm.install_agents(run)  # the first install writes its .gitignore lines in another order than every later one
+    sm.git("add", "--all", cwd=run.repos[APP])
+    sm.git(*WHO, "commit", "--quiet", "--no-verify", "--message", "chore: install the agent files of this stablemate", cwd=run.repos[APP])
+
+
 def stamp_book(run: Run) -> None:
     """Mark the committed book as read against the staged service, because QA skips a book nobody read."""
     app, artifacts = run.repos[APP], run.repos["artifacts"]
@@ -68,6 +76,7 @@ for name, cli, only in (
 ):
     task(name=name, config={"default_cli": cli}, inputs={"stories": only})
     step()(pin_config)
+    step()(install_agents)
     step()(stamp_book)
     step()(trials)
     score()(grade)
@@ -79,6 +88,7 @@ for name, play, ruler in (("versus-coder", trials, grade), ("versus-solo", lambd
         inputs={"stories": [STORIES["balance-settlement"]]},
     )
     step()(pin_config)
+    step()(install_agents)
     step()(stamp_book)
     step(name="play")(play) if name == "versus-solo" else step()(play)
     score()(ruler)

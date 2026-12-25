@@ -57,6 +57,16 @@ def test_the_setup_runs_and_no_removed_book_stays_in_history(name: str, tmp_path
     assert not subprocess.run(["git", "fsck", "--unreachable", "--no-reflogs"], cwd=artifacts, capture_output=True, text=True, check=True).stdout
 
 
+def test_a_worktree_of_the_expense_split_service_opens_with_every_agent_file(tmp_path: Path):
+    _, task = TASKS["expense-split/versus-coder"]
+    result = play(tmp_path, "expense-split/versus-coder", tuple(step for step in task.steps if step.name in SETUP))
+    tree = tmp_path / "worktrees" / "expense-split"
+    subprocess.run(["git", "worktree", "add", "--quiet", "-b", "story/one", str(tree)], cwd=result.stage / "expense-split", check=True)
+    assert list(tree.glob(".claude/skills/*/SKILL.md"))
+    subprocess.run(["farrier", "install", "--repo", str(tree)], check=True, capture_output=True)
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=tree, capture_output=True, text=True, check=True).stdout == ""
+
+
 def test_a_round_that_writes_a_book_finds_the_design_and_no_book(tmp_path: Path):
     _, task = TASKS["ticket-desk/book-flow"]
     result = play(tmp_path, "ticket-desk/book-flow", tuple(step for step in task.steps if step.name in SETUP))

@@ -12,6 +12,8 @@ expense-split asks whether the coder converges when it builds a whole story, col
 
 The service stands before its last two stories. Listing the expenses of a group and settling its balances are not built, and the book does not speak of them.
 
+The service's agent files are not kept in `bench`. Each round installs the ones of the stablemate it tests and commits them before the first story, as a real repository tracks its own.
+
 ## Tasks
 
 - `expense-split` builds `expense-list` and `balance-settlement` on opencode. Each story starts from the same service, not from the other story's result.
