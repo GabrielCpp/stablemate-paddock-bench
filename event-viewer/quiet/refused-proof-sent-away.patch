@@ -1,0 +1,8 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..8648446 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -23,2 +23,3 @@
+       const reply = await fetch("/api/events", { headers: { Authorization: `Bearer ${token}` } });
++      if (reply.status === 401) return signIn();
+       if (!reply.ok) throw new Error(`the server answered ${reply.status}`);

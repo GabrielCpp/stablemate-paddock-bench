@@ -1,0 +1,9 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index e5d605a..369c418 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -88,3 +88,3 @@
+               <td data-testid="event-source">{event.source}</td>
+-              <td data-testid="event-stored">{event.storedAt}</td>
++              <td data-testid="event-stored">{new Date(event.storedAt).toLocaleString()}</td>
+               {#if detail}<td data-testid="event-detail">{detailText(event)}</td>{/if}

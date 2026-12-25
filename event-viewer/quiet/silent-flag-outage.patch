@@ -1,0 +1,30 @@
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..e5d605a 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -11,3 +11,2 @@
+   let detail = $state(false);
+-  let flagsDown = $state(false);
+   let signedIn = $state(false);
+@@ -37,4 +36,4 @@
+     const read = () => { detail = flags.variation(FLAG, "off") === "on"; };
+-    flags.on("ready", () => { flagsDown = false; read(); });
+-    flags.on("failed", () => { flagsDown = true; detail = false; });
++    flags.on("ready", read);
++    flags.on("failed", () => { detail = false; });
+     flags.on(`change:${FLAG}`, read);
+@@ -69,3 +68,3 @@
+     {/if}
+-    {#if flagsDown || list.detailUnavailable}
++    {#if list.detailUnavailable}
+       <p role="status" data-testid="flags-down">{FLAGS_DOWN}</p>
+@@ -81,3 +80,3 @@
+             <th>Stored</th>
+-            {#if detail && !flagsDown}<th data-testid="detail-column">Detail</th>{/if}
++            {#if detail}<th data-testid="detail-column">Detail</th>{/if}
+           </tr>
+@@ -90,3 +89,3 @@
+               <td data-testid="event-stored">{event.storedAt}</td>
+-              {#if detail && !flagsDown}<td data-testid="event-detail">{detailText(event)}</td>{/if}
++              {#if detail}<td data-testid="event-detail">{detailText(event)}</td>{/if}
+             </tr>

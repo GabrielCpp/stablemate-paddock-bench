@@ -1,0 +1,68 @@
+diff --git a/viewer/auth.go b/viewer/auth.go
+index 08a32b5..f1f02c0 100644
+--- a/viewer/auth.go
++++ b/viewer/auth.go
+@@ -66,3 +66,3 @@ func (v *JWKSVerifier) Verify(ctx context.Context, token string) (string, error)
+ 	}
+-	return UserKey(claims.Email, claims.Subject), nil
++	return UserKey(claims.Subject), nil
+ }
+@@ -82,3 +82,2 @@ type tokenClaims struct {
+ 	IssuedAt  *numericDate     `json:"iat"`
+-	Email     string           `json:"email"`
+ }
+@@ -99,7 +98,4 @@ func (c *tokenClaims) GetAudience() (jwt.ClaimStrings, error)       { return c.A
+ 
+-// UserKey is the email claim, else the subject with a machine suffix mapped to the client id.
+-func UserKey(email, sub string) string {
+-	if email != "" {
+-		return email
+-	}
++// UserKey is the subject, with a machine suffix mapped to the client id.
++func UserKey(sub string) string {
+ 	return strings.TrimSuffix(sub, "@clients")
+diff --git a/viewer/auth_test.go b/viewer/auth_test.go
+index 25bcb7d..8166626 100644
+--- a/viewer/auth_test.go
++++ b/viewer/auth_test.go
+@@ -58,3 +58,3 @@ func TestJWKSVerifier(t *testing.T) {
+ 	}{
+-		{"email", sign(t, key, jwt.MapClaims{"aud": "event-viewer-api", "exp": exp, "sub": "auth0|1", "email": "a@b.test"}), "a@b.test", false},
++		{"user", sign(t, key, jwt.MapClaims{"aud": "event-viewer-api", "exp": exp, "sub": "auth0|1"}), "auth0|1", false},
+ 		{"client credentials", sign(t, key, jwt.MapClaims{"aud": "event-viewer-api", "exp": exp, "sub": "event-viewer-scripts@clients"}), "event-viewer-scripts", false},
+diff --git a/viewer/server_test.go b/viewer/server_test.go
+index 52f4f83..fe92c79 100644
+--- a/viewer/server_test.go
++++ b/viewer/server_test.go
+@@ -205,10 +205,9 @@ func TestStoreFailure(t *testing.T) {
+ func TestUserKey(t *testing.T) {
+-	cases := []struct{ email, sub, want string }{
+-		{"ann@example.test", "auth0|1", "ann@example.test"},
+-		{"", "auth0|1", "auth0|1"},
+-		{"", "event-viewer-scripts@clients", "event-viewer-scripts"},
++	cases := []struct{ sub, want string }{
++		{"auth0|1", "auth0|1"},
++		{"event-viewer-scripts@clients", "event-viewer-scripts"},
+ 	}
+ 	for _, c := range cases {
+-		if got := UserKey(c.email, c.sub); got != c.want {
+-			t.Errorf("UserKey(%q, %q) = %q, want %q", c.email, c.sub, got, c.want)
++		if got := UserKey(c.sub); got != c.want {
++			t.Errorf("UserKey(%q) = %q, want %q", c.sub, got, c.want)
+ 		}
+diff --git a/web/src/routes/+page.svelte b/web/src/routes/+page.svelte
+index faed6f8..194ecf8 100644
+--- a/web/src/routes/+page.svelte
++++ b/web/src/routes/+page.svelte
+@@ -32,4 +32,4 @@
+ 
+-  function watchFlag(email) {
+-    const flags = initialize(LD_CLIENT_ID, { kind: "user", key: email }, {
++  function watchFlag(key) {
++    const flags = initialize(LD_CLIENT_ID, { kind: "user", key }, {
+       baseUrl: LD_BASE_URI, streamUrl: LD_BASE_URI, eventsUrl: LD_BASE_URI, streaming: true,
+@@ -56,3 +56,3 @@
+     signedIn = true;
+-    watchFlag(user.email);
++    watchFlag(user.sub);
+     refresh();

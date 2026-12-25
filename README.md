@@ -43,7 +43,7 @@ Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the t
 | map-generator | What is left of a design after several small changes, each made alone? |
 | ticket-desk | Does the book flow hold up on a multi-repo, multi-stack product, and do its books help an agent asked to QA it? |
 
-claims-api, event-viewer and ticket-desk each have a task named `review`. It hands an agent the code with planted bugs and the book, and scores the bugs the agent finds. `review-no-book` is the same without the book. `code_review.py` at the root of this repo holds what the three share.
+claims-api, event-viewer and ticket-desk each have a task named `review`. It hands an agent the code with planted bugs and the book, and scores the bugs the agent finds. `review-no-book` is the same without the book. event-viewer adds `review-quiet`, with bugs that only the book gives away. `code_review.py` at the root of this repo holds what the three share.
 
 ## Running
 

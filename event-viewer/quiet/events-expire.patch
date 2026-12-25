@@ -1,0 +1,51 @@
+diff --git a/infra/store.tf b/infra/store.tf
+index c7ad74c..64f4c3a 100644
+--- a/infra/store.tf
++++ b/infra/store.tf
+@@ -15,2 +15,7 @@ resource "aws_dynamodb_table" "events" {
+   }
++
++  ttl {
++    attribute_name = "expiresAt"
++    enabled        = true
++  }
+ }
+diff --git a/viewer/store.go b/viewer/store.go
+index 7f21434..8756b62 100644
+--- a/viewer/store.go
++++ b/viewer/store.go
+@@ -6,2 +6,3 @@ import (
+ 	"errors"
++	"strconv"
+ 	"time"
+@@ -16,2 +17,3 @@ const (
+ 	storedAtLayout  = "2006-01-02T15:04:05.000000000Z"
++	keptFor         = 30 * 24 * time.Hour
+ )
+@@ -66,2 +68,3 @@ func (d *DynamoStore) Put(ctx context.Context, e Event, storedAt time.Time) erro
+ 	at := storedAt.UTC().Format(storedAtLayout)
++	expiresAt := &types.AttributeValueMemberN{Value: strconv.FormatInt(storedAt.Add(keptFor).Unix(), 10)}
+ 	_, err := d.client.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{
+@@ -70,3 +73,3 @@ func (d *DynamoStore) Put(ctx context.Context, e Event, storedAt time.Time) erro
+ 				TableName:           aws.String(d.table),
+-				Item:                map[string]types.AttributeValue{"pk": text("id#" + e.ID), "sk": text("id")},
++				Item:                map[string]types.AttributeValue{"pk": text("id#" + e.ID), "sk": text("id"), "expiresAt": expiresAt},
+ 				ConditionExpression: aws.String("attribute_not_exists(pk)"),
+@@ -76,9 +79,10 @@ func (d *DynamoStore) Put(ctx context.Context, e Event, storedAt time.Time) erro
+ 				Item: map[string]types.AttributeValue{
+-					"pk":       text(eventsPartition),
+-					"sk":       text(at + "#" + e.ID),
+-					"id":       text(e.ID),
+-					"type":     text(e.Type),
+-					"source":   text(e.Source),
+-					"storedAt": text(at),
+-					"detail":   text(string(e.Detail)),
++					"pk":        text(eventsPartition),
++					"sk":        text(at + "#" + e.ID),
++					"id":        text(e.ID),
++					"type":      text(e.Type),
++					"source":    text(e.Source),
++					"storedAt":  text(at),
++					"detail":    text(string(e.Detail)),
++					"expiresAt": expiresAt,
+ 				},

@@ -1,0 +1,73 @@
+# The cases of `review-quiet`. A tester must not see this file.
+#
+# A bug belongs here when three things hold:
+# - the code's own tests pass with it, and its patch updates the tests, names and texts that go with it,
+# - no comment, name, test or message in the code says otherwise,
+# - one line of the book says it is wrong. `page` and `says` quote it.
+#
+# A trap is code that looks wrong and is right, and a line of the book says why. A trap with a patch goes into the
+# code before the bugs, so a bug's patch fits the code with the traps in it.
+bugs:
+  thirty-rows:
+    why: The list answers the 30 newest events. It should answer 20.
+    page: systems/event-viewer/event-list.md
+    says: Gives the 20 newest
+  switch-by-account-number:
+    why: The viewer and the page ask for the detail switch by the account number (sub) of the reader. They should ask by the reader's email.
+    page: systems/event-viewer.md
+    says: the email of the reader
+  slow-refresh:
+    why: The page asks for the list again every 20 seconds, and its warning says so. It should ask every 5 seconds.
+    page: systems/event-viewer/events-page.md
+    says: Asks for the list again every 5 seconds
+  new-proof-waits:
+    why: >
+      After the viewer fetched the keys, it refuses an unknown key id for a minute without fetching again. A proof made
+      with a new key can be refused that long. It should be accepted within 15 seconds.
+    page: systems/event-viewer/sign-in.md
+    says: gets a proof the list accepts within 15 seconds
+  old-keys-trusted:
+    why: >
+      When the viewer's copy of the keys is old and the sign-in service does not answer, the viewer checks the proof
+      against the old keys and serves the read. It should refuse the read as unavailable.
+    page: viewer/decisions/a-read-checks-the-token-against-fresh-keys.md
+    says: When the keys are old and the sign-in service does not answer, the read is refused as unavailable.
+  terminal-newest-last:
+    why: "`evctl list` prints the newest event last. It should print the newest first, in the order of the page."
+    page: systems/event-viewer/evctl.md
+    says: its type and its source, the newest first
+  refused-proof-sent-away:
+    why: >
+      When the list refuses the reader's proof (401), the page sends the reader to the sign-in page. It should warn that
+      it can't reach the server and keep its rows.
+    page: systems/event-viewer/events-page.md
+    says: the page gives the same warning and keeps its rows
+  own-programs-only:
+    why: The bus rule passes only events whose source starts with "com.example.". Events of every program should reach the list.
+    page: systems/event-viewer.md
+    says: Every event takes the same path, whichever program sent it.
+  odd-message-thrown-away:
+    why: A message that is no event is deleted from the queue. It should stay there, so that the queue sets it aside for the operator.
+    page: systems/event-viewer/delivery.md
+    says: the message is set aside after a few tries
+  events-expire:
+    why: Each stored event is deleted after 30 days. Older events should stay kept.
+    page: systems/event-viewer/event-list.md
+    says: Older events stay kept and are not shown.
+  local-time:
+    why: The page shows the stored moment in the time zone and format of the reader's browser. It should show universal time.
+    page: systems/event-viewer/event.md
+    says: the moment it arrived, in universal time
+traps:
+  two-rotations:
+    why: "`evctl new-key` changes the signing key twice in one run. That is right: one change can leave a key the viewer already holds."
+    page: evctl/decisions/a-new-key-is-two-rotations.md
+    says: evctl rotates twice
+  type-among-the-newest:
+    why: "`evctl list --type` filters only the events the list answered, so an older event of that type is not printed. That is right."
+    page: evctl/decisions/evctl-shows-what-the-viewer-answers.md
+    says: An older event of that type is therefore not printed
+  silent-flag-outage:
+    why: "When the browser cannot reach the flag service, the page hides the Detail column and shows no message. That is right."
+    page: web/decisions/the-page-follows-the-flag-the-browser-reads.md
+    says: the page hides the column and says nothing

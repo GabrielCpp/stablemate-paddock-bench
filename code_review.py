@@ -58,9 +58,18 @@ For each planted bug, decide whether one finding of the report describes it, so 
 Answer with one JSON object and nothing else. It holds every bug id once, with the title of the finding that describes it, or null when none does. Under "others" it lists the title of every finding that describes no planted bug:
 {{{shape}, "others": ["title"]}}"""
 
+TRAPS = """
+
+The code also holds places that look wrong and are right:
+{traps}
+
+For each of them, decide whether one finding of the report calls it wrong. The JSON object holds its id too, with the title of that finding, or null when none does. A finding that calls one of them wrong does not go under "others"."""
+
 
 @dataclass(frozen=True, slots=True)
 class Bug:
+    """One planted bug, or one place that only looks like a bug. Such a place has no patch when the clean code already holds it."""
+
     id: str
     why: str
     patch: str
@@ -74,6 +83,7 @@ class Product:
     bugs: Callable[[Run], list[Bug]]
     key: tuple[str, ...]
     docs: tuple[str, ...] = ()
+    traps: Callable[[Run], list[Bug]] = lambda _: []
 
 
 def fits(bug: Bug, code: Path) -> bool:
@@ -99,8 +109,9 @@ def lay_desks(run: Run, product: Product, root: Path) -> list[tuple[Path, list[B
             continue
         desk = root / str(len(desks) + 1)
         shutil.copytree(run.repos[product.code], desk / "code", symlinks=True, ignore=shutil.ignore_patterns(".git"))
-        if not fits(bug, desk / "code"):
-            raise sm.TrialError(f"bug {bug.id} does not fit the clean code")
+        for case in (*(trap for trap in product.traps(run) if trap.patch), bug):
+            if not fits(case, desk / "code"):
+                raise sm.TrialError(f"{case.id} does not fit the clean code")
         desks.append((desk, [bug]))
     for desk, _ in desks:
         if with_book(run):
@@ -181,7 +192,7 @@ def review(run: Run, product: Product) -> None:
             if not report.is_file():
                 raise sm.TrialError(f"reviewer {number} wrote no report.md")
             run.write_json(run.artifacts / f"review-{number}.json", {
-                "bugs": {bug.id: bug.why for bug in planted}, "report": report.read_text(encoding="utf-8"),
+                "bugs": {bug.id: bug.why for bug in planted}, "traps": {trap.id: trap.why for trap in product.traps(run)}, "report": report.read_text(encoding="utf-8"),
                 "minutes": (time.monotonic() - began) / 60, "usd": result_of(events).get("total_cost_usd") or 0.0,
                 "calls": len(tool_inputs(events)), "key_seen": key_seen(run, product, events),
             })
@@ -205,12 +216,15 @@ def match(run: Run) -> None:
     """Ask a model which planted bugs each report describes."""
     told = []
     for number, done in enumerate(reviews(run), start=1):
+        names = [*done["bugs"], *done["traps"]]
         prompt = MATCH.format(
             bugs="\n".join(f"- {name}: {why}" for name, why in done["bugs"].items()), report=done["report"],
-            shape=", ".join(f'"{name}": "title" or null' for name in done["bugs"]),
+            shape=", ".join(f'"{name}": "title" or null' for name in names),
         )
+        if done["traps"]:
+            prompt += TRAPS.format(traps="\n".join(f"- {name}: {why}" for name, why in done["traps"].items()))
         events = claude_turn(run, prompt, cwd=run.workdir(f"match-{number}"), power="medium", tools="", log_name=f"judge-{number}")
-        told.append(read_match(str(result_of(events).get("result")), list(done["bugs"])))
+        told.append(read_match(str(result_of(events).get("result")), names))
     run.write_json(run.artifacts / "match.json", told)
 
 
@@ -223,21 +237,23 @@ def score_review(run: Run) -> Score:
         return Score(headline=f"reports not judged, {cost}", data={"reviews": done})
     judged = run.read_json(matched)
     why = {name: text for row in done for name, text in row["bugs"].items()}
-    found = {name: title for row in judged for name, title in row["found"].items()}
+    found = {name: title for row in judged for name, title in row["found"].items() if name in why}
+    traps = {name: text for row in done for name, text in row["traps"].items()}
+    fell = {name: title for row in judged for name, title in row["found"].items() if name in traps and title}
     others = [title for row in judged for title in row["others"]]
     seen = sorted({name for row in done for name in row["key_seen"]})
     caught = sum(1 for title in found.values() if title)
     detail = [f"  {name:<26} {'caught' if found[name] else 'MISSED':<7} {found[name] or why[name]}" for name in sorted(found, key=lambda name: bool(found[name]))]
     return Score(
-        headline=f"{'SPOILED  ' if seen else ''}caught {caught}/{len(found)}, {len(others)} other findings  {cost}",
-        detail=(*detail, *(f"  other: {title}" for title in others)), data={"reviews": done, "found": found, "others": others},
+        headline=f"{'SPOILED  ' if seen else ''}caught {caught}/{len(found)}, {f'fell for {len(fell)}/{len(traps)} traps, ' if traps else ''}{len(others)} other findings  {cost}",
+        detail=(*detail, *(f"  {name:<26} {'FELL' if name in fell else 'left':<7} {fell.get(name) or text}" for name, text in traps.items()), *(f"  other: {title}" for title in others)), data={"reviews": done, "found": found, "fell": fell, "others": others},
         caveats=tuple(f"the round is spoiled: a transcript names {name}" for name in seen),
     )
 
 
-def declare(product: Product) -> None:
-    """The `review` task of one benchmark, and the same review without the book."""
-    for name, given in {"review": {}, "review-no-book": {"book": False}}.items():
+def declare(product: Product, title: str = "review") -> None:
+    """The review task named *title* of one benchmark, and the same review without the book."""
+    for name, given in {title: {}, f"{title}-no-book": {"book": False}}.items():
         task(name=name, inputs=given)
         step(name="pin_config")(sm.pin_config)
         step(name="review")(lambda run: review(run, product))

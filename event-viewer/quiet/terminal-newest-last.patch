@@ -1,0 +1,14 @@
+diff --git a/evctl/main.go b/evctl/main.go
+index 3f5b087..ca1751f 100644
+--- a/evctl/main.go
++++ b/evctl/main.go
+@@ -10,2 +10,3 @@ import (
+ 	"os"
++	"slices"
+ 	"strings"
+@@ -80,3 +81,4 @@ func list(args []string) {
+ 	}
+-	for _, e := range listing.Events {
++	// The newest event is printed last, next to the prompt.
++	for _, e := range slices.Backward(listing.Events) {
+ 		if *only != "" && e.Type != *only {

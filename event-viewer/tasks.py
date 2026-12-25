@@ -15,6 +15,7 @@ the okf-book catch-up after each. It scores which books the run rewrote against 
 `bugs` plays the committed books on the sound app, then their scenarios with one patch of `bugs/` at a time. It scores
 how many plays report the bug at the use case of the manual where a person meets it, against what `BUGS` expects.
 `review` sends one agent to find the same bugs by reading the code against the books, with nothing running.
+`review-quiet` does the same with the bugs of `quiet/`, which only the books give away, among code that looks wrong and is right.
 """
 
 from __future__ import annotations
@@ -479,4 +480,18 @@ def _reviewed(_: Run) -> list[code_review.Bug]:
     return [code_review.Bug(name, " ".join(why.split()), (HERE / "bugs" / f"{name}.patch").read_text(encoding="utf-8")) for name, why in told.items()]
 
 
-code_review.declare(code_review.Product(code="event-viewer", bugs=_reviewed, key=("bugs", "changes")))
+code_review.declare(code_review.Product(code="event-viewer", bugs=_reviewed, key=("bugs", "changes", "quiet")))
+
+
+def _quiet(kind: str) -> list[code_review.Bug]:
+    """The `bugs` or the `traps` of `quiet/cases.yml`, each with its patch when it has one."""
+    folder = HERE / "quiet"
+    told = yaml.safe_load((folder / "cases.yml").read_text(encoding="utf-8"))[kind]
+    patches = {path.stem: path.read_text(encoding="utf-8") for path in folder.glob("*.patch")}
+    return [code_review.Bug(name, " ".join(case["why"].split()), patches.get(name, "")) for name, case in told.items()]
+
+
+code_review.declare(
+    code_review.Product(code="event-viewer", bugs=lambda _: _quiet("bugs"), traps=lambda _: _quiet("traps"), key=("bugs", "changes", "quiet")),
+    "review-quiet",
+)

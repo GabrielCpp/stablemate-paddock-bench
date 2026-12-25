@@ -1,0 +1,24 @@
+diff --git a/infra/bus.tf b/infra/bus.tf
+index 5135be7..415b8ae 100644
+--- a/infra/bus.tf
++++ b/infra/bus.tf
+@@ -17,6 +17,6 @@ resource "aws_sqs_queue" "events" {
+ 
+-resource "aws_cloudwatch_event_rule" "all" {
+-  name           = "all-events"
++resource "aws_cloudwatch_event_rule" "programs" {
++  name           = "program-events"
+   event_bus_name = aws_cloudwatch_event_bus.company.name
+-  event_pattern  = jsonencode({ source = [{ prefix = "" }] })
++  event_pattern  = jsonencode({ source = [{ prefix = "com.example." }] })
+ }
+@@ -24,3 +24,3 @@ resource "aws_cloudwatch_event_rule" "all" {
+ resource "aws_cloudwatch_event_target" "events_queue" {
+-  rule           = aws_cloudwatch_event_rule.all.name
++  rule           = aws_cloudwatch_event_rule.programs.name
+   event_bus_name = aws_cloudwatch_event_bus.company.name
+@@ -39,3 +39,3 @@ resource "aws_sqs_queue_policy" "events" {
+       Resource  = aws_sqs_queue.events.arn
+-      Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.all.arn } }
++      Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.programs.arn } }
+     }]

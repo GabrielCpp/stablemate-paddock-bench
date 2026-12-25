@@ -288,11 +288,17 @@ def reviewed(name: str, variant: str = "review"):
     return fn.__globals__, inspect.getclosurevars(fn).nonlocals["product"]
 
 
-@pytest.mark.parametrize("variant", ["review", "review-no-book"])
-@pytest.mark.parametrize(("name", "planted"), [("claims-api", 9), ("event-viewer", 17), ("ticket-desk", 19)])
+@pytest.mark.parametrize(
+    ("name", "planted", "variant"),
+    [
+        (name, planted, f"{title}{suffix}")
+        for name, planted, title in (("claims-api", 9, "review"), ("event-viewer", 17, "review"), ("ticket-desk", 19, "review"), ("event-viewer", 11, "review-quiet"))
+        for suffix in ("", "-no-book")
+    ],
+)
 def test_a_reviewer_gets_the_code_with_its_bugs_and_no_sign_of_the_key(name: str, planted: int, variant: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     known, product = reviewed(name, variant)
-    book = variant == "review"
+    book = not variant.endswith("no-book")
     monkeypatch.setattr(known["sm"], "stablemate_checkout", lambda run: Path(runner.__file__).parents[2])
 
     def lay(run):
@@ -301,7 +307,7 @@ def test_a_reviewer_gets_the_code_with_its_bugs_and_no_sign_of_the_key(name: str
         assert len(bugs) == len(set(bugs)) == planted
         clean = run.repos[product.code]
         for desk, given in desks:
-            touched = {line[6:] for bug in given for line in bug.patch.splitlines() if line.startswith("+++ b/")}
+            touched = {line[6:] for bug in (*given, *product.traps(run)) for line in bug.patch.splitlines() if line.startswith("+++ b/")}
             code = desk / "code"
             changed = {str(path.relative_to(code)) for path in code.rglob("*") if path.is_file() and path.read_bytes() != (clean / path.relative_to(code)).read_bytes()}
             assert changed == touched
@@ -309,7 +315,7 @@ def test_a_reviewer_gets_the_code_with_its_bugs_and_no_sign_of_the_key(name: str
             told = known["brief"](desk, product, book=book).replace(str(desk), "")
             assert all(f"- {path.name}/" in told for path in desk.iterdir())
             assert ("book" in told) == bool(list(desk.glob("book/services/*/*/service.py"))) == book
-            assert not [path for word in ("*.patch", "defects*", "bugs*", ".git") for path in desk.rglob(word)]
+            assert not [path for word in ("*.patch", "defects*", "bugs*", "quiet*", "cases*", ".git") for path in desk.rglob(word)]
             assert not [path for path in desk.rglob("*") if path.is_file() and str(run.benchmark.root).encode() in path.read_bytes()]
 
     play(tmp_path, f"{name}/{variant}", (TASKS[f"{name}/{variant}"][1].steps[0], Step("lay", lay)))
@@ -323,13 +329,30 @@ def test_a_review_counts_what_it_caught_and_is_spoiled_by_a_look_at_the_key(tmp_
         assert known["key_seen"](run, product, looked) and not known["key_seen"](run, product, [{"type": "system"}])
         folder = run.artifacts.parent
         for step, name, told in (
-            ("review", "review-1", {"bugs": {"C1": "one", "C2": "two"}, "report": "", "minutes": 1, "usd": 0.5, "key_seen": []}),
-            ("match", "match", [known["read_match"]('{"C1": "No header is served", "C2": null, "others": ["Slow"]}', ["C1", "C2"])]),
+            ("review", "review-1", {"bugs": {"C1": "one", "C2": "two"}, "report": "", "minutes": 1, "usd": 0.5, "key_seen": [], "traps": {"T1": "odd"}}),
+            ("match", "match", [known["read_match"]('{"C1": "No header is served", "C2": null, "T1": "Odd", "others": ["Slow"]}', ["C1", "C2", "T1"])]),
         ):
             (folder / step).mkdir()
             run.write_json(folder / step / f"{name}.json", told)
-        assert known["score_review"](run).headline == "caught 1/2, 1 other findings  $0.50, 1 min, 1 review(s)"
+        assert known["score_review"](run).headline == "caught 1/2, fell for 1/1 traps, 1 other findings  $0.50, 1 min, 1 review(s)"
 
     play(tmp_path, "claims-api/review", (Step("write", write),))
     with pytest.raises(known["sm"].TrialError):
         known["read_match"]('{"C1": null, "others": []}', ["C1", "C2"])
+
+
+def test_the_book_settles_each_quiet_case_of_event_viewer_and_one_copy_of_the_code_holds_them_all(tmp_path: Path):
+    folder = ROOT / "event-viewer"
+    cases = yaml.safe_load((folder / "quiet" / "cases.yml").read_text(encoding="utf-8"))
+    known, product = reviewed("event-viewer", "review-quiet-no-book")
+    told = {name: case for kind in cases.values() for name, case in kind.items()}
+    for name, case in told.items():
+        page = folder / "bench" / "artifacts" / "services" / "event_viewer" / case["page"]
+        assert case["says"] in " ".join(page.read_text(encoding="utf-8").split()), name
+    assert {path.stem for path in (folder / "quiet").glob("*.patch")} <= set(told)
+    assert all(bug.patch for bug in product.bugs(None))
+
+    def lay(run):
+        assert len(known["lay_desks"](run, product, run.workdir("desks"))) == 1
+
+    play(tmp_path, "event-viewer/review-quiet-no-book", (TASKS["event-viewer/review-quiet-no-book"][1].steps[0], Step("lay", lay)))

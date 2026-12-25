@@ -1,0 +1,25 @@
+diff --git a/viewer/message.go b/viewer/message.go
+index eafba97..6622f1c 100644
+--- a/viewer/message.go
++++ b/viewer/message.go
+@@ -53,4 +53,4 @@ func Process(ctx context.Context, store Writer, body string, now time.Time) bool
+ 	if err != nil {
+-		log.Printf("rejected message, left for the dead-letter queue: %v", err)
+-		return false
++		log.Printf("dropped a message that is not a bus event: %v", err)
++		return true
+ 	}
+diff --git a/viewer/message_test.go b/viewer/message_test.go
+index a76d04f..caeb303 100644
+--- a/viewer/message_test.go
++++ b/viewer/message_test.go
+@@ -79,6 +79,6 @@ func TestProcessDuplicateStoresOnceAndDeletes(t *testing.T) {
+ 
+-func TestProcessMalformedIsKept(t *testing.T) {
++func TestProcessMalformedIsDropped(t *testing.T) {
+ 	st := &memStore{ids: map[string]Event{}}
+-	if Process(context.Background(), st, `{"id":"e"}`, time.Now()) {
+-		t.Fatal("a malformed message must not be deleted")
++	if !Process(context.Background(), st, `{"id":"e"}`, time.Now()) {
++		t.Fatal("a malformed message must be deleted")
+ 	}

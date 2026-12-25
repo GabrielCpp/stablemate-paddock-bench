@@ -1,0 +1,32 @@
+diff --git a/viewer/server.go b/viewer/server.go
+index 29cdec1..a2fb388 100644
+--- a/viewer/server.go
++++ b/viewer/server.go
+@@ -12,3 +12,3 @@ import (
+ const (
+-	eventLimit = 20
++	eventLimit = 30
+ 	flagKey    = "show-event-detail"
+diff --git a/viewer/server_test.go b/viewer/server_test.go
+index 52f4f83..db102fe 100644
+--- a/viewer/server_test.go
++++ b/viewer/server_test.go
+@@ -177,4 +177,4 @@ func TestOrderAndLimit(t *testing.T) {
+ 	_, body := call(t, newServer(store, &fakeFlags{}), "Bearer good")
+-	if store.limit != 20 {
+-		t.Fatalf("store asked for %d, want 20", store.limit)
++	if store.limit != 30 {
++		t.Fatalf("store asked for %d, want 30", store.limit)
+ 	}
+@@ -182,7 +182,7 @@ func TestOrderAndLimit(t *testing.T) {
+ 	_ = json.Unmarshal(body["events"], &events)
+-	if len(events) != 20 {
+-		t.Fatalf("%d events, want 20", len(events))
++	if len(events) != 30 {
++		t.Fatalf("%d events, want 30", len(events))
+ 	}
+-	if events[0].ID != "id-060" || events[19].ID != "id-041" {
+-		t.Fatalf("order %s ... %s", events[0].ID, events[19].ID)
++	if events[0].ID != "id-060" || events[29].ID != "id-031" {
++		t.Fatalf("order %s ... %s", events[0].ID, events[29].ID)
+ 	}
