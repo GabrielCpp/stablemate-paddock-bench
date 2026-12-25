@@ -50,7 +50,7 @@ Result: each friend reads their own balance, and what is owed adds up to what is
 Start: a group of Ana, Ben and Chloe with no bill yet.
 
 1. Ben records a coffee of 200 cents. ([record](../expense.md#record))
-2. Send `GET /groups/{groupId}/settlement`. Ben is owed 133 cents, Chloe owes 67 and Ana owes 66. ([settle](../settlement.md#settle))
+2. Send `GET /groups/{groupId}/settlement`. Ben is owed 133 cents, Ana owes 67 and Chloe owes 66. ([settle](../settlement.md#settle))
 
 Result: the balances add up to zero, and no cent of the 200 went missing.
 

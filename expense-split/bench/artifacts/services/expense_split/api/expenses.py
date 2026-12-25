@@ -25,7 +25,7 @@ CREATE = "api/internal/core/services/expense/service.go::Service.Create"
 
 
 class NoAmount(Gives):
-    """The amount is not a positive number of cents."""
+    """The amount is below one cent or above the highest one allowed."""
 
 
 class NoPayer(Gives):
@@ -103,7 +103,7 @@ class CreateExpense(Endpoint):
             case NotJson():
                 return Malformed()
             case NoAmount():
-                return Refused(detail='invalid expense: {"amountCents":"must be a positive integer"}')
+                return Refused(detail='invalid expense: {"amountCents":"must be between 1 and 1000000000000"}')
             case NoPayer():
                 return Refused(detail='invalid expense: {"payerId":"must not be empty"}')
             case NoDescription():

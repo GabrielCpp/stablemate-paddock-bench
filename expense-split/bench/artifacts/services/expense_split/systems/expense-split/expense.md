@@ -28,7 +28,7 @@ Keeps one bill.
 For the friend.
 
 - `payerId`: the number of the member who paid.
-- `amountCents`: what they paid, in cents, above zero.
+- `amountCents`: what they paid, in cents, from 1 to 1000000000000.
 - `description`: what it was for, kept as typed. It holds at least one letter or digit.
 
 Returns the bill with an `id` of its own.

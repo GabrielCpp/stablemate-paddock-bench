@@ -85,7 +85,7 @@ type GatherMembersResult = NoSuchGroup | StoreFailed | MembersGathered
 
 
 class GatherMembers(Action):
-    """Gathers the members of a group."""
+    """Gathers the members of a group, in the order they joined."""
 
     group: FindGroupResult = From(FindGroup)
     kept: Members.Value = From(Members, code="api/internal/io/db/member_repository.go::MemberRepository.ListByGroup")
@@ -106,7 +106,7 @@ class MemberList(Answer, code=200, shape=Listed(Member)):
 
 
 class ListMembers(Endpoint):
-    """Lists the members of a group."""
+    """Lists the members of a group, in the order they joined."""
 
     route = "GET /groups/{groupId}/members"
     by = friend

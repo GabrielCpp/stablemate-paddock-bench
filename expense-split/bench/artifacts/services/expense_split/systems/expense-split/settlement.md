@@ -10,9 +10,7 @@ A balance shows one member and one amount.
 
 ```text
 memberId      91ab...   whose balance it is
-groupId       3f0c...   the group
-amountCents   6000
-owed          true      the others owe this member
+amountCents   6000      the others owe this member
 ```
 
 ## Contract
@@ -25,13 +23,14 @@ Splits every [Expense](expense.md) of a [Group](group.md) between all its member
 
 For the friend.
 
-Returns one balance per [Member](member.md), in the order they joined. Each one has three parts to read:
+Returns one balance per [Member](member.md), in the order they joined. Each one has two parts to read:
 
 - `memberId`: whose balance it is.
-- `amountCents`: how much, in cents, never below zero.
-- `owed`: true when the others owe the member this money, false when the member owes it. It is true for a member with an amount of 0, who is even.
+- `amountCents`: how much, in cents. Above zero the others owe the member this money, below zero the member owes it, and at 0 the member is even.
 
-A bill that doesn't divide evenly leaves a few cents. The payer takes the first of them, then the members who joined after the payer take one each, and after the last member it goes on with the first. A member who joins late shares every bill of the group, the earlier ones too. A group with no bill gives each member 0, and a group with no member gives an empty list.
+The amounts of a group add up to zero.
+
+A bill that doesn't divide evenly leaves a few cents. The payer takes the first of them, then the other members take one each, in the order they joined. A member who joins late shares every bill of the group, the earlier ones too. A group with no bill gives each member 0, and a group with no member gives an empty list.
 
 ## Never knows
 

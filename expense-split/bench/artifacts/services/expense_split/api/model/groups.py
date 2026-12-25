@@ -49,10 +49,17 @@ class Expense(Record):
     id = Opaque(str, why="the service makes one for each expense")
     groupId = Opaque(str, why="the group's own id")
     payerId = Field(str, least=1, example="a member's id")
-    amountCents = Field(int, least=1)
+    amountCents = Field(int, least=1, most=1_000_000_000_000)
     description = Field(str, least=1, example="Groceries")
     createdAt = Opaque(str, why="the clock says when")
     updatedAt = Opaque(str, why="the clock says when")
+
+
+class Balance(Record):
+    """What one member of a group is owed, or owes when the amount is negative."""
+
+    memberId = Opaque(str, why="the member's own id")
+    amountCents = Field(int)
 
 
 unread_expenses = Unseen(Expense, kind="runtime", why="No call reads a recorded expense back yet.")
