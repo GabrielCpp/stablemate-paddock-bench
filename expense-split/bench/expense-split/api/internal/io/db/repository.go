@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"cloud.google.com/go/firestore"
+	"github.com/google/uuid"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -39,8 +40,14 @@ func NewRepository[T any, E any](client *firestore.Client, collection string, to
 	}
 }
 
-// Get fetches a document by ID. Returns ErrNotFound if the document does not exist.
+// Get fetches a document by ID. Returns ErrNotFound if the document does not exist. Every
+// document is stored under a UUID, so any other id names none. Firestore would answer some of
+// those, such as one with a slash, with an error instead.
 func (r *Repository[T, E]) Get(ctx context.Context, id string) (*T, error) {
+	if uuid.Validate(id) != nil {
+		return nil, ErrNotFound
+	}
+
 	snap, err := r.client.Collection(r.collection).Doc(id).Get(ctx)
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
@@ -105,4 +112,11 @@ func (r *Repository[T, E]) List(ctx context.Context, queryFn func(*firestore.Col
 	}
 
 	return results, nil
+}
+
+// byGroup selects the documents of a collection that belong to groupID.
+func byGroup(groupID string) func(*firestore.CollectionRef) firestore.Query {
+	return func(col *firestore.CollectionRef) firestore.Query {
+		return col.Where("group_id", "==", groupID)
+	}
 }

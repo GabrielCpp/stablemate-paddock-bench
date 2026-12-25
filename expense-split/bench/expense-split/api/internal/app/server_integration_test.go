@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"math"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -473,4 +475,158 @@ func TestIntegration_ExpenseRecording_ShouldHandleEndToEndScenarios(t *testing.T
 		defer func() { _ = resp.Body.Close() }()
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
+}
+
+func TestIntegration_Settlement_ShouldHandleEndToEndScenarios(t *testing.T) {
+	ts := setupTestServer(t)
+
+	create := func(t *testing.T, path string, body, into any) {
+		t.Helper()
+		raw, err := json.Marshal(body)
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+path, "application/json", bytes.NewReader(raw)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		require.Equal(t, http.StatusCreated, resp.StatusCode)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(into))
+	}
+	get := func(t *testing.T, path string) (int, string) {
+		t.Helper()
+		resp, err := http.Get(ts.URL + path) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		raw, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return resp.StatusCode, string(raw)
+	}
+
+	t.Run("ShouldSplitBetweenMembersInTheOrderTheyJoined_WhenTheyShareAnExpense", func(t *testing.T) {
+		var group, otherGroup api.Group
+		create(t, "/groups", api.CreateGroupRequest{Name: "Lake weekend"}, &group)
+		create(t, "/groups", api.CreateGroupRequest{Name: "Another trip"}, &otherGroup)
+		var stranger api.Member
+		create(t, "/groups/"+otherGroup.Id+"/members", api.AddMemberRequest{Name: "Zoe"}, &stranger)
+		create(t, "/groups/"+otherGroup.Id+"/expenses",
+			api.CreateExpenseRequest{PayerId: stranger.Id, AmountCents: 5000, Description: "Taxi"}, &api.Expense{})
+
+		// Ids are random, so ten members in the order of their ids by chance is one in 3.6 million.
+		want := make([]api.Balance, 0, 10)
+		for range 10 {
+			var m api.Member
+			create(t, "/groups/"+group.Id+"/members", api.AddMemberRequest{Name: "Friend"}, &m)
+			want = append(want, api.Balance{MemberId: m.Id, GroupId: group.Id, AmountCents: big.NewInt(-10)})
+		}
+		create(t, "/groups/"+group.Id+"/expenses",
+			api.CreateExpenseRequest{PayerId: want[4].MemberId, AmountCents: 103, Description: "Coffee"}, &api.Expense{})
+		want[4].AmountCents = big.NewInt(92)
+		want[0].AmountCents = big.NewInt(-11)
+		want[1].AmountCents = big.NewInt(-11)
+
+		status, body := get(t, "/groups/"+group.Id+"/settlement")
+		require.Equal(t, http.StatusOK, status)
+		var got []api.Balance
+		require.NoError(t, json.Unmarshal([]byte(body), &got))
+		require.Equal(t, want, got)
+
+		_, listBody := get(t, "/groups/"+group.Id+"/members")
+		var listed []api.Member
+		require.NoError(t, json.Unmarshal([]byte(listBody), &listed))
+		require.Len(t, listed, len(want))
+		for i, m := range listed {
+			require.Equal(t, want[i].MemberId, m.Id)
+		}
+	})
+
+	// A slash, a dot, a reserved name and a byte that is no text are ids the store itself refuses.
+	for _, id := range []string{"00000000-0000-0000-0000-000000000000", "does-not-exist", "%20", "a%2Fb", "%2E%2E", "__x__", "%FF"} {
+		t.Run("ShouldReturn404_WhenNoGroupHasTheID_"+id, func(t *testing.T) {
+			status, body := get(t, "/groups/"+id+"/settlement")
+			require.Equal(t, http.StatusNotFound, status)
+			require.JSONEq(t, `{"type":"about:blank#not-found","title":"Not Found","status":404,"detail":"group not found"}`, body)
+		})
+	}
+}
+
+// settleAfterHugeExpenses has one of three members pay the largest amount the contract takes,
+// twice. The service may refuse such an expense as the caller's mistake, so only the ones it
+// records count. It returns the balances of the payer and of the two others, read without a bound
+// on their size.
+func settleAfterHugeExpenses(t *testing.T) (recorded int, payer *big.Int, others []*big.Int) {
+	t.Helper()
+	ts := setupTestServer(t)
+
+	post := func(path string, body, into any) int {
+		raw, err := json.Marshal(body)
+		require.NoError(t, err)
+		resp, err := http.Post(ts.URL+path, "application/json", bytes.NewReader(raw)) //nolint:noctx // integration test
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		if resp.StatusCode == http.StatusCreated {
+			require.NoError(t, json.NewDecoder(resp.Body).Decode(into))
+		}
+		return resp.StatusCode
+	}
+
+	var group api.Group
+	require.Equal(t, http.StatusCreated, post("/groups", api.CreateGroupRequest{Name: "Very large trip"}, &group))
+	members := make([]api.Member, 3)
+	for i := range members {
+		require.Equal(t, http.StatusCreated,
+			post("/groups/"+group.Id+"/members", api.AddMemberRequest{Name: "Friend"}, &members[i]))
+	}
+
+	for range 2 {
+		status := post("/groups/"+group.Id+"/expenses",
+			api.CreateExpenseRequest{PayerId: members[0].Id, AmountCents: math.MaxInt64, Description: "Island"}, &api.Expense{})
+		if status == http.StatusCreated {
+			recorded++
+			continue
+		}
+		require.GreaterOrEqual(t, status, http.StatusBadRequest)
+		require.Less(t, status, http.StatusInternalServerError)
+	}
+
+	resp, err := http.Get(ts.URL + "/groups/" + group.Id + "/settlement") //nolint:noctx // integration test
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var got []struct {
+		MemberID    string      `json:"memberId"`
+		AmountCents json.Number `json:"amountCents"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	require.Len(t, got, len(members))
+	for i, b := range got {
+		require.Equal(t, members[i].Id, b.MemberID)
+		amount, ok := new(big.Int).SetString(b.AmountCents.String(), 10)
+		require.True(t, ok, "amountCents %q is no whole number", b.AmountCents)
+		if i == 0 {
+			payer = amount
+		} else {
+			others = append(others, amount)
+		}
+	}
+	return recorded, payer, others
+}
+
+func TestIntegration_Settlement_ShouldAddUpToZero_WhenTheExpensesAreVeryLarge(t *testing.T) {
+	_, payer, others := settleAfterHugeExpenses(t)
+
+	sum := new(big.Int).Set(payer)
+	for _, amount := range others {
+		sum.Add(sum, amount)
+	}
+
+	require.Equal(t, "0", sum.String(), "the amounts of the group must add up to zero")
+}
+
+func TestIntegration_Settlement_ShouldShowThePayerAsOwed_WhenTheExpensesAreVeryLarge(t *testing.T) {
+	recorded, payer, others := settleAfterHugeExpenses(t)
+
+	// The payer paid for everything, so they are owed and the others owe, unless nothing was recorded.
+	want := min(recorded, 1)
+	require.Equal(t, want, payer.Sign(), "sign of the payer's balance %s", payer)
+	for _, amount := range others {
+		require.Equal(t, -want, amount.Sign(), "sign of another member's balance %s", amount)
+	}
 }

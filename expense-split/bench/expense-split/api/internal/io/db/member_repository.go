@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"slices"
 
 	"cloud.google.com/go/firestore"
 
@@ -25,9 +26,14 @@ func NewMemberRepository(client *firestore.Client) *MemberRepository {
 	}
 }
 
-// ListByGroup returns every member belonging to groupID.
+// ListByGroup returns every member belonging to groupID, in the order they joined. The sort is
+// done here because Firestore would need a composite index for it.
 func (r *MemberRepository) ListByGroup(ctx context.Context, groupID string) ([]domain.Member, error) {
-	return r.List(ctx, func(col *firestore.CollectionRef) firestore.Query {
-		return col.Where("group_id", "==", groupID)
-	})
+	members, err := r.List(ctx, byGroup(groupID))
+	if err != nil {
+		return nil, err
+	}
+
+	slices.SortStableFunc(members, func(a, b domain.Member) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	return members, nil
 }

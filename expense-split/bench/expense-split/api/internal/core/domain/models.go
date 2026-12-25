@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"math/big"
+	"time"
+)
 
 // Group represents a shared expense group.
 type Group struct {
@@ -28,4 +31,12 @@ type Expense struct {
 	Description string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+// Balance represents what one member of a group is owed, or owes when AmountCents is negative.
+// The amount adds up any number of expenses, so no fixed size holds it.
+type Balance struct {
+	MemberID    string
+	GroupID     string
+	AmountCents *big.Int
 }
