@@ -2,8 +2,9 @@
 type: story
 id: BENC-01KYX0KQZJ1W3B35EVBW6602BA
 slug: balance-settlement
-status: Not started
-services: [api]
+status: QA passed
+services:
+- api
 ---
 # Story: Say who is owed and who owes
 
@@ -47,4 +48,4 @@ member's share: the payer first, then the others in the order the group lists it
 
 ## Implementation Status
 
-- **Status**: Not started
+- **Status**: QA passed

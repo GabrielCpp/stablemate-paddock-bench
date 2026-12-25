@@ -88,7 +88,13 @@ class GatherMembers(Action):
     """Gathers the members of a group."""
 
     group: FindGroupResult = From(FindGroup)
-    kept: Members.Value = From(Members, code="api/internal/io/db/member_repository.go::MemberRepository.ListByGroup")
+    kept: Members.Value = From(
+        Members,
+        code=(
+            "api/internal/io/db/member_repository.go::MemberRepository.ListByGroup",
+            "api/internal/io/db/repository.go::inGroup",
+        ),
+    )
     source = "api/internal/core/services/member/service.go::Service.List"
 
     def result(self) -> GatherMembersResult:

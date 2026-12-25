@@ -80,7 +80,7 @@ type FindGroupResult = NoSuchGroup | StoreFailed | GroupFound
 
 
 class FindGroup(Action):
-    """Finds one group by its id."""
+    """Finds one group by its id. An id no group could have finds none."""
 
     kept: Groups.Value | Unreachable = From(Groups, Unreachable, code="api/internal/io/db/repository.go::Repository.Get")
     source = "api/internal/core/services/group/service.go::Service.Get"
