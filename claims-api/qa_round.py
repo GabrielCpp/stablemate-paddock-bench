@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from code_review import Bug, Product
 from paddock import Run, Score
 from paddock.tasks import forensics as fx
 from paddock.tasks import inputs, replay, tree
@@ -114,6 +115,22 @@ def cut_book(run: Run, artifacts: Path, before: Story) -> None:
 def plant(run: Run, app: Path, defect: dict[str, str] | None) -> None:
     if defect is not None:
         shutil.copytree(key_dir(run) / "defects" / defect["id"], app, dirs_exist_ok=True)
+
+
+def bugs(run: Run) -> list[Bug]:
+    """The defects as the code review plants them: what each one changes in the clean service."""
+    app = copy_repo(run, APP, run.workdir("bugs"))
+    commit(app, "chore: the service")
+    found = []
+    for trial in all_trials(run):
+        if trial.defect:
+            plant(run, app, trial.defect)
+            found.append(Bug(trial.name, " ".join(trial.defect["why"].split()), sm.git("diff", cwd=app)))
+            sm.git("checkout", "--quiet", "--", ".", cwd=app)
+    return found
+
+
+REVIEWED = Product(code=APP, bugs=bugs, key=("key",))
 
 
 def assemble(run: Run, trial: Trial, root: Path) -> Path:

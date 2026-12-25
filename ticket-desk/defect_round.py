@@ -7,7 +7,6 @@ import re
 import shlex
 import shutil
 import sys
-import tempfile
 import time
 import tomllib
 from collections.abc import Iterator
@@ -18,6 +17,7 @@ from typing import Any
 
 import tomli_w
 import yaml
+from code_review import GUIDE, Bug, Product, claude_turn, outside, result_of, tool_inputs
 from paddock import Run, Score
 from paddock.tasks import inputs, tree
 from paddock.tasks import stablemate as sm
@@ -25,13 +25,11 @@ from workhorse.runner import extract
 
 CODE = "zeta"
 BOOKS = ("services.zeta.ticket", "services.zeta.mobile_gateway")
-GUIDE = "base-library/library/skills/ostler/ostler-book"
 ADDRESS = re.compile(r"^([\w-]+): (http://\S+)$", re.MULTILINE)
 FINDING = re.compile(r"^(?:Wrong|Missing|Bug) +.+$", re.MULTILINE)
 PEEK = re.compile(r"\bdocker(?:-compose| +compose)? +(?:exec|cp|run|inspect|export|save|create|commit)\b")
 TOOLS = "Bash,Read,Write,Edit,Glob,Grep"
 IDENTITY = ("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com")
-BUDGET_S = 7200.0
 
 BRIEF = """QA the zeta backend (an IT ticketing product: Go gRPC services plus a REST mobile gateway) before its release.{black_box} Find every behaviour of this build that departs from its contract.
 
@@ -115,6 +113,18 @@ def read_defects(key: Path) -> list[Defect]:
     return [Defect(row["id"], row["service"], row["call"], row["book"], " ".join(row["why"].split())) for row in rows]
 
 
+def bugs(run: Run) -> list[Bug]:
+    """The defects as the code review plants them."""
+    key = key_dir(run)
+    return [
+        Bug(row.id, f"{row.service} {row.call}: {row.why}", (key / "defects" / f"{row.id}.patch").read_text(encoding="utf-8"))
+        for row in read_defects(key)
+    ]
+
+
+REVIEWED = Product(code=CODE, bugs=bugs, key=("key",), docs=("ecosystem.md", "brief.md"))
+
+
 def plant(key: Path, code: Path) -> None:
     for defect in read_defects(key):
         sm.git("apply", str(key / "defects" / f"{defect.id}.patch"), cwd=code)
@@ -150,16 +160,6 @@ def stack(run: Run, build: Build, copy: str) -> Iterator[dict[str, str]]:
         yield addresses
     finally:
         run.cli(*argv, "env", "down", "--copy", copy, cwd=build.code, env=build.env, log_name=f"down-{copy}")
-
-
-@contextmanager
-def outside(name: str) -> Iterator[Path]:
-    """A folder away from this repository, so that nothing beside it gives the answer key away."""
-    root = Path(tempfile.mkdtemp(prefix=f"{name}-")).resolve()
-    try:
-        yield root
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
 
 
 def prove_key(run: Run) -> None:
@@ -259,41 +259,6 @@ def lay_books(run: Run, build: Build, desk: Path, copy: str) -> None:
         encoding="utf-8",
     )
     command.chmod(0o755)
-
-
-def claude_turn(run: Run, prompt: str, *, cwd: Path, power: str, tools: str, log_name: str) -> list[dict[str, Any]]:
-    """One Claude turn with *tools* and none of the operator's own set-up: every event of it, its result among them."""
-    models = tomllib.loads(run.config.read_text(encoding="utf-8"))["profiles"]["claude"]["powers"][power]
-    done = run.cli(
-        "claude", "-p", prompt, "--safe-mode", "--strict-mcp-config", "--model", models["model"], "--effort", models["effort"],
-        f"--tools={tools}", *([f"--allowedTools={tools}"] if tools else []), "--output-format", "stream-json", "--verbose",
-        cwd=cwd, log_name=log_name, timeout=inputs.number(run, "budget", BUDGET_S),
-    )
-    events = []
-    for line in done.log.read_text(encoding="utf-8").splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(event, dict):
-            events.append(event)
-    if result_of(events).get("is_error", True):
-        raise sm.TrialError(f"the Claude turn did not finish; log: {done.log}")
-    return events
-
-
-def result_of(events: list[dict[str, Any]]) -> dict[str, Any]:
-    """The event that ends a turn, empty when it has none. Claude may still report its own state after it."""
-    return next((event for event in reversed(events) if event.get("type") == "result"), {})
-
-
-def tool_inputs(events: list[dict[str, Any]]) -> list[str]:
-    """What the turn asked of each tool, as JSON text."""
-    return [
-        json.dumps(part["input"])
-        for event in events if event.get("type") == "assistant"
-        for part in event["message"]["content"] if part.get("type") == "tool_use"
-    ]
 
 
 def out_of_bounds(run: Run, build: Build, events: list[dict[str, Any]], *, source: bool) -> list[str]:

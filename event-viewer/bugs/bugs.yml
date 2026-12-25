@@ -1,0 +1,22 @@
+# What each patch breaks, for the model that reads a review. A tester must not see this file.
+blank-order-sent: >
+  `evctl send` with no --order publishes an event with an empty order id. It should print its usage and fail.
+blank-when-empty: The page shows an empty table when nothing happened yet. It should say "No events yet."
+counted-twice: The write no longer refuses an event id it already holds, so an event delivered twice is listed twice.
+detail-switch-needs-reload: The open page does not follow a change of the detail switch. The column changes only after a reload.
+detail-unreadable: The Detail column shows "[object Object]". It should show the detail as JSON.
+filter-by-prefix: "`evctl list --type` prints every type that starts with the given word. It should print that exact type only."
+new-proof-refused: >
+  A key id the viewer does not know never makes it fetch the keys again while its copy is fresh, so a proof made
+  with a new key is refused until the copy ages out.
+no-refresh: The page asks for new events again only after a failed read. After a successful one it never refreshes.
+oldest-first: The page lists the oldest event first. The newest should be on top.
+refused-reader-served: The viewer logs a refused token and still answers the events. It should answer 401.
+rows-lost-when-down: The rows disappear from the page when the server stops answering. They should stay, beside a warning.
+same-second-shuffled: >
+  The stored time keeps whole seconds only, so events of the same second are not ordered by when they were stored.
+sign-in-every-time: The page keeps no session and always asks for the login, so a reader signs in again on each visit.
+switch-ignored: The viewer serves the detail for any value of the flag, "off" included. Only "on" should show it.
+too-many-rows: The list answers the 50 newest events. It should answer 20.
+type-and-source-swapped: An event is stored with its type and its source exchanged.
+warning-stays: The warning that the server is down stays on the page after the server answers again.

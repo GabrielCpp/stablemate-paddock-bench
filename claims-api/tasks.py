@@ -1,11 +1,18 @@
 """claims-api: does QA catch a behaviour that breaks its story, on a service with no screen?
 
 `claims-api-key` spends no model money. It proves the answer key: the book is green on the clean
-service and red on each planted defect. The other tasks run QA on the same defects.
+service and red on each planted defect. The `qa` and `probe` tasks run QA on the same defects, and `review`
+has one agent find them by reading the code against the book.
 """
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # code_review.py serves several benchmarks
+
+import code_review
 import qa_round
 from paddock import Run, Score, score, step, task
 from paddock.tasks import stablemate as sm
@@ -54,3 +61,5 @@ for name, cli, only in (
     step()(trials)
     step()(match)
     score()(grade)
+
+code_review.declare(qa_round.REVIEWED)

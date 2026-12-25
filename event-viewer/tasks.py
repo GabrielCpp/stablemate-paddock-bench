@@ -14,6 +14,7 @@ it the same way. Its headline gives what the written book played, the findings l
 the okf-book catch-up after each. It scores which books the run rewrote against what `CHANGES` expects.
 `bugs` plays the committed books on the sound app, then their scenarios with one patch of `bugs/` at a time. It scores
 how many plays report the bug at the use case of the manual where a person meets it, against what `BUGS` expects.
+`review` sends one agent to find the same bugs by reading the code against the books, with nothing running.
 """
 
 from __future__ import annotations
@@ -22,8 +23,14 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # code_review.py serves several benchmarks
+
+import code_review
+import yaml
 
 from paddock import Run, Score, score, step, task
 from paddock.errors import RoundInterrupted
@@ -464,3 +471,12 @@ def _catch_up_verdict(run: Run) -> Score:
     headline, book_detail, green = _verdict(_plays(run, "play_caught_up"), BOOKS)
     return Score(headline=f"{', '.join(parts)}; {headline}", detail=(*detail, *book_detail),
                  data={"changes": data, "green": green, "expected": len(BOOKS)})
+
+
+def _reviewed(_: Run) -> list[code_review.Bug]:
+    """Every patch of `bugs/`, with what `bugs.yml` says it breaks."""
+    told = yaml.safe_load((HERE / "bugs" / "bugs.yml").read_text(encoding="utf-8"))
+    return [code_review.Bug(name, " ".join(why.split()), (HERE / "bugs" / f"{name}.patch").read_text(encoding="utf-8")) for name, why in told.items()]
+
+
+code_review.declare(code_review.Product(code="event-viewer", bugs=_reviewed, key=("bugs", "changes")))

@@ -9,6 +9,7 @@ A change to a workflow, a prompt or a model can make agent runs better or worse,
 The benchmarks cover what stablemate's workflows do on a real project:
 
 - QA that catches seeded defects,
+- code reviews that find seeded bugs by reading the code against its book,
 - books that describe an app and prove it,
 - review loops that converge,
 - genesis, author and coder building a service from a milestone.
@@ -41,6 +42,8 @@ Files beside `tasks.py`, such as rubrics, milestones and books, are inputs the t
 | link-shortener | Can genesis, author and coder build a small Go service from a milestone? |
 | map-generator | What is left of a design after several small changes, each made alone? |
 | ticket-desk | Does the book flow hold up on a multi-repo, multi-stack product, and do its books help an agent asked to QA it? |
+
+claims-api, event-viewer and ticket-desk each have a task named `review`. It hands an agent the code with planted bugs and the book, and scores the bugs the agent finds. `code_review.py` at the root of this repo holds what the three share.
 
 ## Running
 

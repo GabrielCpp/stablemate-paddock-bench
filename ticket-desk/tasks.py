@@ -5,9 +5,13 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # code_review.py serves several benchmarks
+
+import code_review
 import defect_round
 from paddock import Run, Score, score, step, task
 from paddock.tasks import forensics as fx
@@ -239,6 +243,8 @@ for _task, _given in {"qa-key": {}, **HUNTS}.items():
         def hunt_score(run: Run) -> Score:
             return defect_round.score_hunt(run)
 
+
+code_review.declare(defect_round.REVIEWED)
 
 WITHDRAW = "BENC-01KZAS3E28JT97KB6CQ643DZVM"
 

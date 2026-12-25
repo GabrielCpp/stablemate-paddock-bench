@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import logging
 import runpy
 import subprocess
@@ -278,3 +279,54 @@ def test_a_ticket_desk_turn_is_read_by_its_result_and_not_by_the_event_after_it(
     ended = {"type": "result", "is_error": False, "result": "done"}
     assert desk.result_of([{"type": "system"}, ended, {"type": "system", "subtype": "task_summary"}]) == ended
     assert desk.result_of([{"type": "system"}]) == {}
+
+
+def reviewed(name: str):
+    """The `code_review` module of one benchmark, and the product its `review` task hands over."""
+    _, task = TASKS[f"{name}/review"]
+    fn = next(step for step in task.steps if step.name == "review").fn
+    return fn.__globals__, inspect.getclosurevars(fn).nonlocals["product"]
+
+
+@pytest.mark.parametrize(("name", "planted"), [("claims-api", 9), ("event-viewer", 17), ("ticket-desk", 19)])
+def test_a_reviewer_gets_the_code_with_its_bugs_and_the_book_and_no_sign_of_the_key(name: str, planted: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    known, product = reviewed(name)
+    monkeypatch.setattr(known["sm"], "stablemate_checkout", lambda run: Path(runner.__file__).parents[2])
+
+    def lay(run):
+        desks = known["lay_desks"](run, product, run.workdir("desks"))
+        bugs = [bug.id for _, given in desks for bug in given]
+        assert len(bugs) == len(set(bugs)) == planted
+        clean = run.repos[product.code]
+        for desk, given in desks:
+            touched = {line[6:] for bug in given for line in bug.patch.splitlines() if line.startswith("+++ b/")}
+            code = desk / "code"
+            changed = {str(path.relative_to(code)) for path in code.rglob("*") if path.is_file() and path.read_bytes() != (clean / path.relative_to(code)).read_bytes()}
+            assert changed == touched
+            assert {path.name for path in desk.iterdir()} == {"code", "book", "book-guide", *(("docs",) if product.docs else ())}
+            assert all(f"- {path.name}/" in known["brief"](desk, product) for path in desk.iterdir())
+            assert list(desk.glob("book/services/*/*/service.py"))
+            assert not [path for word in ("*.patch", "defects*", "bugs*", ".git") for path in desk.rglob(word)]
+            assert not [path for path in desk.rglob("*") if path.is_file() and str(run.benchmark.root).encode() in path.read_bytes()]
+
+    play(tmp_path, f"{name}/review", (TASKS[f"{name}/review"][1].steps[0], Step("lay", lay)))
+
+
+def test_a_review_counts_what_it_caught_and_is_spoiled_by_a_look_at_the_key(tmp_path: Path):
+    known, product = reviewed("claims-api")
+
+    def write(run):
+        looked = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"command": f"ls {run.benchmark.root}/key"}}]}}]
+        assert known["key_seen"](run, product, looked) and not known["key_seen"](run, product, [{"type": "system"}])
+        folder = run.artifacts.parent
+        for step, name, told in (
+            ("review", "review-1", {"bugs": {"C1": "one", "C2": "two"}, "report": "", "minutes": 1, "usd": 0.5, "key_seen": []}),
+            ("match", "match", [known["read_match"]('{"C1": "No header is served", "C2": null, "others": ["Slow"]}', ["C1", "C2"])]),
+        ):
+            (folder / step).mkdir()
+            run.write_json(folder / step / f"{name}.json", told)
+        assert known["score_review"](run).headline == "caught 1/2, 1 other findings  $0.50, 1 min, 1 review(s)"
+
+    play(tmp_path, "claims-api/review", (Step("write", write),))
+    with pytest.raises(known["sm"].TrialError):
+        known["read_match"]('{"C1": null, "others": []}', ["C1", "C2"])
