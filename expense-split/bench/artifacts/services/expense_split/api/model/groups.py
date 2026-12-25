@@ -55,7 +55,18 @@ class Expense(Record):
     updatedAt = Opaque(str, why="the clock says when")
 
 
-unread_expenses = Unseen(Expense, kind="runtime", why="No call reads a recorded expense back yet.")
+unread_expenses = Unseen(
+    Expense, kind="runtime", why="No call reads one expense back yet. The settlement shows what all of them add up to."
+)
+
+
+class Balance(Record):
+    """What one member of a group is owed, or owes when the amount is below zero, with no largest amount."""
+
+    memberId = Opaque(str, why="the member's own id")
+    groupId = Opaque(str, why="the group's own id")
+    amountCents = Field(int)
+    unique = ("memberId",)
 
 
 class Groups(State[Group, GroupsCollection]):

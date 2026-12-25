@@ -19,6 +19,14 @@ def new_member(name: str = "Ana"):
     return (yield AddMember.by(friend, groupId=group.id, name=name))
 
 
+def join(group: Group, *names: str):
+    """The members a group gets when these people join it, one after the other."""
+    members = []
+    for name in names:
+        members.append((yield AddMember.by(friend, groupId=group.id, name=name)))
+    return members
+
+
 @fixture(Expense)
 def new_expense(amount: int = 4200):
     """An expense the first member of a new group paid."""
