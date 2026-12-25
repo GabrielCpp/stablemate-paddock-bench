@@ -12,6 +12,7 @@ import defect_round
 from paddock import Run, Score, score, step, task
 from paddock.tasks import forensics as fx
 from paddock.tasks import stablemate as sm
+from paddock.tasks import replay
 from paddock.tasks import tree
 
 HERE = Path(__file__).resolve().parent
@@ -237,3 +238,55 @@ for _task, _given in {"qa-key": {}, **HUNTS}.items():
         @score()
         def hunt_score(run: Run) -> Score:
             return defect_round.score_hunt(run)
+
+
+WITHDRAW = "BENC-01KZAS3E28JT97KB6CQ643DZVM"
+
+LIBRARY = {
+    "cli": "claude",
+    "powers": {
+        "high": {"model": "claude-sonnet-5-6", "effort": "high"},
+        "max": {"model": "claude-opus-5-6", "effort": "high"},
+        "ultra": {"model": "claude-opus-5-6", "effort": "high"},
+        "medium": {"model": "claude-sonnet-5-6", "effort": "medium"},
+        "low": {"model": "claude-haiku-5-5", "effort": "medium"},
+    },
+    "default": {"model": "claude-sonnet-5-6", "effort": "medium"},
+}
+
+STORY = replay.Fixture(
+    app="ticket-desk",
+    pins=(replay.Pin(story=WITHDRAW, commits={"story": {"artifacts": "HEAD", "zeta": "HEAD"}}, book_from="HEAD"),),
+    flows=("story",),
+    budget_s=7200.0,
+)
+
+task(name="two-services", config={"default_cli": "claude", "profiles": {"claude": LIBRARY}}, lock="ticket-desk-stack")
+
+
+@step(name="pin_config")
+def pin_config_story(run: Run) -> None:
+    sm.pin_config(run)
+
+
+@step(name="stamp_books")
+def stamp_books(run: Run) -> None:
+    """Mark the committed books as read against the staged services, because QA skips a book nobody read."""
+    zeta, artifacts = run.repos["zeta"], run.repos["artifacts"]
+    launch = tree.launch(run, run.stage)
+    for module in ("services.zeta.ticket", "services.zeta.mobile_gateway"):
+        run.cli(*_book(run), "stamp", module, "--app", str(zeta), "--audited", cwd=zeta, env=launch.env,
+                log_name=f"stamp-{module}", timeout=300, check=True)
+    sm.git("add", "--all", cwd=artifacts)
+    sm.git("-c", "user.name=benchmark", "-c", "user.email=benchmark@example.com", "commit", "--quiet", "--allow-empty",
+           "--message", "docs: mark the books as read against the services", cwd=artifacts)
+
+
+@step(name="build_story")
+def build_story(run: Run) -> None:
+    replay.run_round(run, STORY)
+
+
+@score()
+def story_score(run: Run) -> Score:
+    return replay.score_round(run)
