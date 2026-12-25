@@ -281,16 +281,18 @@ def test_a_ticket_desk_turn_is_read_by_its_result_and_not_by_the_event_after_it(
     assert desk.result_of([{"type": "system"}]) == {}
 
 
-def reviewed(name: str):
+def reviewed(name: str, variant: str = "review"):
     """The `code_review` module of one benchmark, and the product its `review` task hands over."""
-    _, task = TASKS[f"{name}/review"]
+    _, task = TASKS[f"{name}/{variant}"]
     fn = next(step for step in task.steps if step.name == "review").fn
     return fn.__globals__, inspect.getclosurevars(fn).nonlocals["product"]
 
 
+@pytest.mark.parametrize("variant", ["review", "review-no-book"])
 @pytest.mark.parametrize(("name", "planted"), [("claims-api", 9), ("event-viewer", 17), ("ticket-desk", 19)])
-def test_a_reviewer_gets_the_code_with_its_bugs_and_the_book_and_no_sign_of_the_key(name: str, planted: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    known, product = reviewed(name)
+def test_a_reviewer_gets_the_code_with_its_bugs_and_no_sign_of_the_key(name: str, planted: int, variant: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    known, product = reviewed(name, variant)
+    book = variant == "review"
     monkeypatch.setattr(known["sm"], "stablemate_checkout", lambda run: Path(runner.__file__).parents[2])
 
     def lay(run):
@@ -303,13 +305,14 @@ def test_a_reviewer_gets_the_code_with_its_bugs_and_the_book_and_no_sign_of_the_
             code = desk / "code"
             changed = {str(path.relative_to(code)) for path in code.rglob("*") if path.is_file() and path.read_bytes() != (clean / path.relative_to(code)).read_bytes()}
             assert changed == touched
-            assert {path.name for path in desk.iterdir()} == {"code", "book", "book-guide", *(("docs",) if product.docs else ())}
-            assert all(f"- {path.name}/" in known["brief"](desk, product) for path in desk.iterdir())
-            assert list(desk.glob("book/services/*/*/service.py"))
+            assert {path.name for path in desk.iterdir()} == {"code", *(("book", "book-guide") if book else ()), *(("docs",) if product.docs else ())}
+            told = known["brief"](desk, product, book=book).replace(str(desk), "")
+            assert all(f"- {path.name}/" in told for path in desk.iterdir())
+            assert ("book" in told) == bool(list(desk.glob("book/services/*/*/service.py"))) == book
             assert not [path for word in ("*.patch", "defects*", "bugs*", ".git") for path in desk.rglob(word)]
             assert not [path for path in desk.rglob("*") if path.is_file() and str(run.benchmark.root).encode() in path.read_bytes()]
 
-    play(tmp_path, f"{name}/review", (TASKS[f"{name}/review"][1].steps[0], Step("lay", lay)))
+    play(tmp_path, f"{name}/{variant}", (TASKS[f"{name}/{variant}"][1].steps[0], Step("lay", lay)))
 
 
 def test_a_review_counts_what_it_caught_and_is_spoiled_by_a_look_at_the_key(tmp_path: Path):

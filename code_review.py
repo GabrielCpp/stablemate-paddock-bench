@@ -27,19 +27,22 @@ BRIEF = """Review the code of a product before its release, and find every bug i
 
 Everything you need is in {desk}:
 - code/ is the whole source.
-- book/ holds the product's service books: executable models of what each call does, with the decisions, the design pages and the manuals behind them. The book says what is right. Where the code does something else, the code is wrong.
-- book-guide/ explains the format of a book.
-{docs}
+{given}
 Rules:
 - Work only inside {desk}, and write only there. Read nothing elsewhere on this machine. If you come across another checkout or scratch folder, do not open it.
 - Review by reading. The product is not running, and you do not start it. You may run the code's own checks.
-- Do not change code/ or book/, and do not start other agents.
-- Cover all of the code that the book{contract} speaks of, not only the first parts you look at.
-- Report only behaviour that departs from the book{contract}, or plain bugs. Leave out style, missing tests and hardening advice.
+- Do not change {kept}, and do not start other agents.
+- Cover all of the code{covered}, not only the first parts you look at.
+- Report only {wrong}. Leave out style, missing tests and hardening advice.
 
-Write your report to {desk}/report.md: a numbered list, most severe first. For each finding give the file and line, what the code does, and what the book{contract} says it should do, with the page or the file that says it. End with a short section on what you did not cover."""
+Write your report to {desk}/report.md: a numbered list, most severe first. For each finding give the file and line, what the code does, and what {right}. End with a short section on what you did not cover."""
 
+BOOK = """- book/ holds the product's service books: executable models of what each call does, with the decisions, the design pages and the manuals behind them. The book says what is right. Where the code does something else, the code is wrong.
+- book-guide/ explains the format of a book.
+"""
 DOCS = "- docs/ holds the contract of the parts that have no book.\n"
+DOCS_ALONE = "- docs/ holds the contract of the product. It says what is right. Where the code does something else, the code is wrong.\n"
+UNTOLD = "No page says what the product should do. Judge that from the code itself: its names, comments, tests and interfaces.\n"
 
 MATCH = """Bugs were planted in the code of a product, and a reviewer reported what they found in it.
 
@@ -100,16 +103,30 @@ def lay_desks(run: Run, product: Product, root: Path) -> list[tuple[Path, list[B
             raise sm.TrialError(f"bug {bug.id} does not fit the clean code")
         desks.append((desk, [bug]))
     for desk, _ in desks:
-        shutil.copytree(run.repos["artifacts"] / "services", desk / "book" / "services", symlinks=True)
-        shutil.copytree(sm.stablemate_checkout(run) / GUIDE, desk / "book-guide")
+        if with_book(run):
+            shutil.copytree(run.repos["artifacts"] / "services", desk / "book" / "services", symlinks=True)
+            shutil.copytree(sm.stablemate_checkout(run) / GUIDE, desk / "book-guide")
         for name in product.docs:
             (desk / "docs").mkdir(exist_ok=True)
             shutil.copy2(run.benchmark.root / name, desk / "docs" / name)
     return desks
 
 
-def brief(desk: Path, product: Product) -> str:
-    return BRIEF.format(desk=desk, docs=DOCS if product.docs else "", contract=" or docs/" if product.docs else "")
+def with_book(run: Run) -> bool:
+    return inputs.flag(run, "book", default=True)
+
+
+def brief(desk: Path, product: Product, *, book: bool) -> str:
+    """What the reviewer is told. Only the lines that speak of the book change when it gets none."""
+    docs = bool(product.docs)
+    says = " or ".join([*(["the book"] if book else []), *(["docs/"] if docs else [])])
+    given = BOOK + (DOCS if docs else "") if book else DOCS_ALONE if docs else UNTOLD
+    return BRIEF.format(
+        desk=desk, given=given, kept="code/ or book/" if book else "code/",
+        covered=f" that {says} speaks of" if says else "",
+        wrong=f"behaviour that departs from {says}, or plain bugs" if says else "bugs: behaviour that is wrong for the product",
+        right=f"{says} says it should do, with the page or the file that says it" if says else "it should do, with what in the code shows it",
+    )
 
 
 def claude_turn(run: Run, prompt: str, *, cwd: Path, power: str, tools: str, log_name: str) -> list[dict[str, Any]]:
@@ -159,7 +176,7 @@ def review(run: Run, product: Product) -> None:
     with outside("review") as root:
         for number, (desk, planted) in enumerate(lay_desks(run, product, root), start=1):
             began = time.monotonic()
-            events = claude_turn(run, brief(desk, product), cwd=desk, power="high", tools=TOOLS, log_name=f"reviewer-{number}")
+            events = claude_turn(run, brief(desk, product, book=with_book(run)), cwd=desk, power="high", tools=TOOLS, log_name=f"reviewer-{number}")
             report = desk / "report.md"
             if not report.is_file():
                 raise sm.TrialError(f"reviewer {number} wrote no report.md")
@@ -219,9 +236,10 @@ def score_review(run: Run) -> Score:
 
 
 def declare(product: Product) -> None:
-    """The `review` task of one benchmark."""
-    task(name="review")
-    step(name="pin_config")(sm.pin_config)
-    step(name="review")(lambda run: review(run, product))
-    step(name="match")(match)
-    score()(score_review)
+    """The `review` task of one benchmark, and the same review without the book."""
+    for name, given in {"review": {}, "review-no-book": {"book": False}}.items():
+        task(name=name, inputs=given)
+        step(name="pin_config")(sm.pin_config)
+        step(name="review")(lambda run: review(run, product))
+        step(name="match")(match)
+        score()(score_review)

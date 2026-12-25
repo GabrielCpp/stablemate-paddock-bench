@@ -28,4 +28,5 @@ A trial runs in a folder outside this repository. A trial whose agent still read
 - `claims-api-qa` runs QA on the three clean stories and on the nine defects, on opencode. A model then decides whether what QA reported is the planted defect.
 - `claims-api-qa-claude` and `claims-api-qa-codex` run the same trials on Claude and on Codex.
 - `review` sends an agent to find the nine defects by reading alone. It gets the code with the bugs in it, the books and the guide to their format, and nothing runs. Defects that change the same lines go to separate reviews. A model then decides which planted bugs its report describes. The score says how many were caught and lists every other finding, which may be a false alarm or a real bug nobody planted.
+- `review-no-book` is the same review without the books and their guide, to show what the books add.
 - `claims-api-probe-claude` runs one clean story and one defect of the same story. Run it first.

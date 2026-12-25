@@ -31,6 +31,7 @@ A tester works in a folder outside this repository. A round whose tester still n
 - `qa-plain` and `qa-books` each send one Claude agent to QA the seeded build through its running APIs, with the contract and no source. `qa-books` also gives it the books and an `ostler` that plays them. A model then decides which planted defects its report describes. The score says how many were caught, and splits them by whether the call has a book.
 - `qa-plain-source` and `qa-books-source` do the same with the source of the build. The first two rounds of each found all 19, so these tasks can show a loss but no gain.
 - `review` sends an agent to find the 19 defects by reading alone. It gets the code with the bugs in it, the books and the guide to their format, and nothing runs. The contract comes too, because eight defects are behind calls with no book. A model then decides which planted bugs its report describes. The score says how many were caught and lists every other finding, which may be a false alarm or a real bug nobody planted.
+- `review-no-book` is the same review without the books and their guide, to show what the books add. It keeps the contract.
 
 One QA round is one agent, and two rounds of the same task differ. Compare several rounds of each before you read a gain into a few defects.
 
